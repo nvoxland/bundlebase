@@ -709,8 +709,16 @@ async fn edits_consolidate_and_missing_cache_overlay_replays_originals(
     let cp_files = checkpoints(dir.as_ref()).await?;
     let body: serde_yaml_ng::Value =
         serde_yaml_ng::from_slice(&checkpoint_bytes(dir.as_ref(), &cp_files[0]).await?)?;
+    let replacements = body["checkpoint"]["replacements"]
+        .as_sequence()
+        .ok_or("missing replacements")?;
+    assert_eq!(
+        replacements.len(),
+        1,
+        "one edit run spans the three commits"
+    );
     let replay: Vec<AnyOperation> =
-        serde_yaml_ng::from_value(body["checkpoint"]["operations"].clone())?;
+        serde_yaml_ng::from_value(replacements[0]["operations"].clone())?;
     let mut compacted_deletes = Vec::new();
     let mut compacted_updates = Vec::new();
     for op in replay {
@@ -1030,5 +1038,135 @@ async fn pruning_keeps_the_checkpoint_in_use(#[case] local: bool) -> Result<(), 
         "creation must keep the file it wrote: {names:?}"
     );
     assert_eq!(names.len(), 2, "{names:?}");
+    Ok(())
+}
+
+async fn replace_manifest(
+    dir: &dyn IOReadWriteDir,
+    file: &FileInfo,
+    bytes: Bytes,
+) -> Result<Bytes, BundlebaseError> {
+    let meta = dir.writable_subdir(META_DIR)?;
+    let name = file.filename().expect("manifest filename");
+    let original = meta.file(name)?.read_bytes().await?.expect("manifest");
+    meta.writable_file(name)?.write(bytes).await?;
+    Ok(original)
+}
+
+#[rstest::rstest]
+#[case(false)]
+#[case(true)]
+#[tokio::test]
+async fn second_checkpoint_reads_only_the_tail_and_equals_a_full_build(
+    #[case] local: bool,
+) -> Result<(), BundlebaseError> {
+    let (_temp, dir) = storage(local).await?;
+    let builder = BundleBuilder::create(dir.url().as_str(), Some(config(&[])?)).await?;
+    builder
+        .attach(test_datafile("userdata.parquet"), None)
+        .await?;
+    builder.commit("data").await?;
+    for id in 1..=2 {
+        builder.delete(&format!("id = {id}")).await?;
+        builder.commit("delete").await?;
+    }
+    builder.checkpoint().await?;
+    // Creation must not read manifests that the previous checkpoint covers.
+    let first = manifests(dir.as_ref()).await?.remove(0);
+    let original =
+        replace_manifest(dir.as_ref(), &first, Bytes::from_static(b"[invalid yaml")).await?;
+    // The edit run continues across the checkpoint boundary.
+    for id in 3..=4 {
+        builder
+            .update(&format!("SET salary = {} WHERE id = {id}", id * 100))
+            .await?;
+        builder.delete(&format!("id = {}", id + 10)).await?;
+        builder.commit("edits").await?;
+    }
+    builder.checkpoint().await?;
+    let incremental = checkpoints(dir.as_ref()).await?.remove(1);
+    let incremental_bytes = checkpoint_bytes(dir.as_ref(), &incremental).await?;
+
+    replace_manifest(dir.as_ref(), &first, original).await?;
+    for file in checkpoints(dir.as_ref()).await? {
+        dir.writable_subdir(META_DIR)?
+            .writable_subdir("checkpoints")?
+            .writable_file(file.filename().expect("checkpoint"))?
+            .delete()
+            .await?;
+    }
+    builder.checkpoint().await?;
+    let full = checkpoints(dir.as_ref()).await?;
+    assert_eq!(full.len(), 1);
+    assert_eq!(full[0].filename(), incremental.filename());
+    assert_eq!(
+        checkpoint_bytes(dir.as_ref(), &full[0]).await?,
+        incremental_bytes,
+        "an incremental build must equal a build from scratch"
+    );
+    let cached = Bundle::open(dir.url().as_str(), Some(config(&[])?)).await?;
+    let replayed = Bundle::open(
+        dir.url().as_str(),
+        Some(config(&[(ENABLED_CFG.key, "false")])?),
+    )
+    .await?;
+    assert_same(cached.as_ref(), replayed.as_ref()).await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn schedule_uses_checkpoint_names_without_reading_them() -> Result<(), BundlebaseError> {
+    let (_temp, dir) = storage(false).await?;
+    let builder = BundleBuilder::create(
+        dir.url().as_str(),
+        Some(config(&[(EVERY_CFG.key, "3"), (GRACE_CFG.key, "0s")])?),
+    )
+    .await?;
+    for number in 1..=3 {
+        builder.set_name(&format!("commit {number}")).await?;
+        builder.commit("policy").await?;
+    }
+    let files = checkpoints(dir.as_ref()).await?;
+    assert_eq!(files.len(), 1);
+    // A commit that is not due must not open the checkpoint, so its content does not matter.
+    write_stale_checkpoint(dir.as_ref(), files[0].filename().expect("checkpoint")).await?;
+    builder.set_name("commit 4").await?;
+    builder.commit("not due").await?;
+    assert_eq!(checkpoints(dir.as_ref()).await?.len(), 1);
+    Ok(())
+}
+
+#[rstest::rstest]
+#[case(false)]
+#[case(true)]
+#[tokio::test]
+async fn missing_original_update_file_keeps_checkpoint_usable(
+    #[case] local: bool,
+) -> Result<(), BundlebaseError> {
+    use bundlebase::AnyOperation;
+
+    let (_temp, dir) = storage(local).await?;
+    let builder = BundleBuilder::create(dir.url().as_str(), Some(config(&[])?)).await?;
+    builder
+        .attach(test_datafile("userdata.parquet"), None)
+        .await?;
+    builder.commit("data").await?;
+    builder.update("SET salary = 1 WHERE id = 1").await?;
+    builder.commit("one update").await?;
+    builder.checkpoint().await?;
+    let overlay = builder
+        .operations()
+        .into_iter()
+        .find_map(|op| match op {
+            AnyOperation::UpdateData(op) => Some(op.overlay),
+            _ => None,
+        })
+        .ok_or("missing update")?;
+    // Full replay tolerates a missing original UPDATE file; so must the checkpoint.
+    dir.writable_file(&overlay)?.delete().await?;
+    let first = manifests(dir.as_ref()).await?.remove(0);
+    replace_manifest(dir.as_ref(), &first, Bytes::from_static(b"[invalid yaml")).await?;
+    let cached = Bundle::open(dir.url().as_str(), Some(config(&[])?)).await?;
+    assert_eq!(cached.num_rows().await?, 1000);
     Ok(())
 }

@@ -15,44 +15,120 @@ use bundlebase_data::puffin::{self, DeletionVector};
 use bundlebase_io::IOReadWriteDir;
 use bytes::Bytes;
 use datafusion::scalar::ScalarValue;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-/// Compact consecutive edit runs without changing any intervening operation.
-/// Missing update files retain the original run, matching normal replay's skip.
-/// Invalid edit files return an error; callers must abandon that checkpoint.
-pub(super) async fn consolidate_operations(
-    ops: &[AnyOperation],
-    data_dir: &dyn IOReadWriteDir,
-) -> Result<Vec<AnyOperation>, BundlebaseError> {
-    let mut result = Vec::with_capacity(ops.len());
-    let mut start = 0;
-    for (index, op) in ops.iter().enumerate() {
-        if !is_edit(op) {
-            append_run(&ops[start..index], data_dir, &mut result).await?;
-            result.push(op.clone());
-            start = index + 1;
-        }
-    }
-    append_run(&ops[start..], data_dir, &mut result).await?;
-    Ok(result)
+/// Replay `operations` in place of the original operations
+/// `start..start + len`, counted in the flattened history operation sequence.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct Replacement {
+    pub start: usize,
+    pub len: usize,
+    pub operations: Vec<AnyOperation>,
 }
 
-fn is_edit(op: &AnyOperation) -> bool {
+pub(super) fn is_edit(op: &AnyOperation) -> bool {
     matches!(op, AnyOperation::Delete(_) | AnyOperation::UpdateData(_))
 }
 
-async fn append_run(
-    run: &[AnyOperation],
+/// Compact each run of two or more consecutive edits in `ops`. `offset` is the
+/// position of `ops[0]` in the full history. A run keeps its original
+/// operations, and gets no replacement, when an update file is missing (normal
+/// replay skips it) or when merging would change its meaning. Invalid edit
+/// files return an error; callers must abandon that checkpoint.
+pub(super) async fn consolidate(
+    ops: &[AnyOperation],
+    offset: usize,
     data_dir: &dyn IOReadWriteDir,
-    result: &mut Vec<AnyOperation>,
-) -> Result<(), BundlebaseError> {
-    if run.len() < 2 {
-        result.extend_from_slice(run);
-        return Ok(());
+) -> Result<Vec<Replacement>, BundlebaseError> {
+    let mut result = Vec::new();
+    let mut start = 0;
+    for end in (0..ops.len())
+        .filter(|&index| !is_edit(&ops[index]))
+        .chain([ops.len()])
+    {
+        let run = &ops[start..end];
+        if run.len() >= 2 {
+            if let Some(operations) = compact_run(run, data_dir).await? {
+                result.push(Replacement {
+                    start: offset + start,
+                    len: run.len(),
+                    operations,
+                });
+            }
+        }
+        start = end + 1;
     }
-    match compact_run(run, data_dir).await? {
-        Some(compacted) => result.extend(compacted),
-        None => result.extend_from_slice(run),
+    Ok(result)
+}
+
+/// Reject replacements that do not describe sorted, disjoint edit runs of `ops`.
+pub(super) fn check_replacements(
+    ops: &[AnyOperation],
+    replacements: &[Replacement],
+) -> Result<(), BundlebaseError> {
+    let mut covered_to = 0;
+    for replacement in replacements {
+        let end = replacement
+            .start
+            .checked_add(replacement.len)
+            .filter(|&end| end <= ops.len())
+            .ok_or("Checkpoint replacement is out of range")?;
+        if replacement.start < covered_to
+            || replacement.len < 2
+            || !ops[replacement.start..end].iter().all(is_edit)
+            || replacement.operations.is_empty()
+            || !replacement.operations.iter().all(is_edit)
+        {
+            return Err("Checkpoint replacement does not describe an edit run".into());
+        }
+        covered_to = end;
+    }
+    Ok(())
+}
+
+/// The replay list: `ops` with each replaced range swapped for its compacted
+/// operations. `replacements` must have passed [`check_replacements`].
+pub(super) fn replay_operations(
+    ops: Vec<AnyOperation>,
+    replacements: &[Replacement],
+) -> Vec<AnyOperation> {
+    let mut result = Vec::with_capacity(ops.len());
+    let mut ops = ops.into_iter().enumerate().peekable();
+    for replacement in replacements {
+        while let Some((_, op)) = ops.next_if(|(index, _)| *index < replacement.start) {
+            result.push(op);
+        }
+        while ops
+            .next_if(|(index, _)| *index < replacement.start + replacement.len)
+            .is_some()
+        {}
+        result.extend(replacement.operations.iter().cloned());
+    }
+    result.extend(ops.map(|(_, op)| op));
+    result
+}
+
+/// Read and decode a compacted edit file, so a missing or corrupt one rejects
+/// the checkpoint before replay changes bundle state.
+pub(super) async fn read_compacted(
+    op: &AnyOperation,
+    data_dir: &dyn IOReadWriteDir,
+) -> Result<(), BundlebaseError> {
+    let (path, kind) = match op {
+        AnyOperation::Delete(delete) => (&delete.tombstone, "DELETE"),
+        AnyOperation::UpdateData(update) => (&update.overlay, "UPDATE"),
+        _ => return Err("Checkpoint replacement holds a non-edit operation".into()),
+    };
+    let bytes = data_dir
+        .file(path)?
+        .read_bytes()
+        .await?
+        .ok_or_else(|| format!("Checkpoint {kind} file not found: {path}"))?;
+    if matches!(op, AnyOperation::Delete(_)) {
+        tombstone::deserialize(&bytes)?;
+    } else {
+        update_overlay::read_overlay_parquet(&bytes)?;
     }
     Ok(())
 }
@@ -123,14 +199,16 @@ async fn compact_run(
         }
     }
 
-    let mut compacted = Vec::with_capacity(2);
-    if !delete_clauses.is_empty() {
+    // Encode both outputs before writing either, so a declined run leaves no file.
+    let delete_bytes = if delete_clauses.is_empty() {
+        None
+    } else {
         let vectors: Vec<_> = deletions.into_values().collect();
-        let bytes = Bytes::from(puffin::serialize(&vectors)?);
-        let path = write_content(bytes, "tomb", ContentFormat::Puffin, data_dir).await?;
-        compacted.push(DeleteOp::new(path, delete_clauses.join("; ")).into());
-    }
-    if !update_clauses.is_empty() {
+        Some(Bytes::from(puffin::serialize(&vectors)?))
+    };
+    let update_bytes = if update_clauses.is_empty() {
+        None
+    } else {
         let mut pending = PendingUpdates::new();
         for (block, values) in overlays {
             let merged = UpdateOverlay::merge(&values)?;
@@ -153,7 +231,15 @@ async fn compact_run(
         if pending.is_empty() || types.is_empty() {
             return Ok(None);
         }
-        let bytes = update_overlay::write_overlay_parquet(&pending, &types)?;
+        Some(update_overlay::write_overlay_parquet(&pending, &types)?)
+    };
+
+    let mut compacted = Vec::with_capacity(2);
+    if let Some(bytes) = delete_bytes {
+        let path = write_content(bytes, "tomb", ContentFormat::Puffin, data_dir).await?;
+        compacted.push(DeleteOp::new(path, delete_clauses.join("; ")).into());
+    }
+    if let Some(bytes) = update_bytes {
         let path = write_content(bytes, "update", ContentFormat::Parquet, data_dir).await?;
         compacted.push(UpdateDataOp::new(path, update_clauses.join("; ")).into());
     }
@@ -179,6 +265,16 @@ mod tests {
     use crate::data::BlockId;
     use crate::test_utils::random_memory_dir;
     use std::collections::BTreeMap;
+
+    /// The replay list `consolidate` produces for `ops`, checked like a stored checkpoint.
+    async fn consolidate_operations(
+        ops: &[AnyOperation],
+        dir: &dyn IOReadWriteDir,
+    ) -> Result<Vec<AnyOperation>, BundlebaseError> {
+        let replacements = consolidate(ops, 0, dir).await?;
+        check_replacements(ops, &replacements)?;
+        Ok(replay_operations(ops.to_vec(), &replacements))
+    }
 
     fn block(version: &str) -> VersionedBlockId {
         VersionedBlockId::new(
@@ -295,6 +391,62 @@ mod tests {
             ScalarValue::Int64(Some(30))
         );
         assert_eq!(consolidate_operations(&ops, dir.as_ref()).await?, compacted);
+        Ok(())
+    }
+
+    #[test]
+    fn replacements_swap_runs_and_reject_invalid_ranges() -> Result<(), BundlebaseError> {
+        let edit = |path: &str| -> AnyOperation { DeleteOp::new(path, "id > 0").into() };
+        let barrier: AnyOperation = SetNameOp::setup("barrier").into();
+        let ops = vec![
+            barrier.clone(),
+            edit("a"),
+            edit("b"),
+            barrier.clone(),
+            edit("c"),
+            edit("d"),
+        ];
+        let replacements = vec![
+            Replacement {
+                start: 1,
+                len: 2,
+                operations: vec![edit("ab")],
+            },
+            Replacement {
+                start: 4,
+                len: 2,
+                operations: vec![edit("cd")],
+            },
+        ];
+        check_replacements(&ops, &replacements)?;
+        assert_eq!(
+            replay_operations(ops.clone(), &replacements),
+            vec![barrier.clone(), edit("ab"), barrier.clone(), edit("cd")]
+        );
+        let invalid = |start, len, operations: Vec<AnyOperation>| {
+            check_replacements(
+                &ops,
+                &[Replacement {
+                    start,
+                    len,
+                    operations,
+                }],
+            )
+            .is_err()
+        };
+        assert!(invalid(4, 3, vec![edit("x")]), "out of range");
+        assert!(invalid(usize::MAX, 2, vec![edit("x")]), "overflow");
+        assert!(invalid(0, 2, vec![edit("x")]), "covers a non-edit");
+        assert!(
+            invalid(1, 1, vec![edit("x")]),
+            "a single edit is never replaced"
+        );
+        assert!(invalid(1, 2, vec![]), "empty replacement");
+        assert!(invalid(1, 2, vec![barrier.clone()]), "non-edit replacement");
+        assert!(
+            check_replacements(&ops, &[replacements[1].clone(), replacements[0].clone()]).is_err(),
+            "unsorted"
+        );
         Ok(())
     }
 

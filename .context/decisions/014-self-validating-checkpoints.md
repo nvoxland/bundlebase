@@ -1,6 +1,6 @@
 # ADR-014: Self-Validating Replay Checkpoints
 
-**Status:** Amended October 2026
+**Status:** Amended December 2026
 
 **Date:** October 2026
 
@@ -16,7 +16,7 @@ A checkpoint must remain an optional cache of authoritative manifests.
 
 Store checkpoint files separately in `_bundlebase/checkpoints/`. Keep every
 original manifest and the complete original commits, changes, and operations in
-checkpoint history. Store a separate replay operation list. Consolidate only
+checkpoint history. Store replay replacements for compacted ranges. Consolidate only
 consecutive runs of DELETE and UPDATE operations, combining tombstones and
 ordered overlays into content-addressed edit sidecars. Every other operation is
 a barrier. Do not blindly deduplicate ATTACH, metadata, configuration, or other
@@ -91,6 +91,21 @@ original manifests, checkpoints, branches, and views.
 - October 2026: Confirmed canonical commit-set identity as the version contract.
   Retained per-manifest hashing for efficient digest resume and added checkpoint
   lifecycle and late-insertion/earlier-checkpoint continuation regressions.
+- December 2026: Reviewed against the [designed-for workload](015-workload-model.md).
+  Because commits are often more than `max_age` apart, almost every commit was
+  eligible and each creation read every manifest again. Changes:
+  - The file stores `replacements` (ranges of the flattened original operations
+    and their compacted operations) instead of a second, complete operation
+    list. Open resolves attach sidecars once and validates only compacted edit
+    files; original edit files follow ordinary replay rules.
+  - Scheduling reads checkpoint filenames only, never a checkpoint body.
+  - Creation extends the newest valid checkpoint with the uncovered tail and
+    compacts the trailing edit run again from its original operations, giving
+    the same bytes as a build from scratch.
+  - Pruning protects the checkpoint in use; filenames that share a manifest
+    number order by hash, not by validity.
+  - Open reads only `checkpoint.enabled`, so an invalid maintenance setting
+    cannot block opening.
 
 ## References
 

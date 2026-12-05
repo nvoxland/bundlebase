@@ -545,32 +545,8 @@ impl Bundle {
             ))
         })?;
 
-        // Recursively load the base bundle and store the Arc reference
-        // Handle views: if view field is set, load parent from "../"
-        // Otherwise, use the from field if present
-        let parent_url = if init_commit.view.is_some() {
-            // For views, parent is always in the parent directory
-            // Ensure the URL has a trailing slash so "../" joins correctly
-            let mut current_url_str = data_dir.url().to_string();
-            if !current_url_str.ends_with('/') {
-                current_url_str.push('/');
-            }
-            let current_url = Url::parse(&current_url_str)?;
-            Some(current_url.join("../")?)
-        } else {
-            init_commit.from.clone()
-        };
-
-        if let Some(from_url) = parent_url {
-            // Resolve relative URLs against current data_dir
-            let resolved_url = if from_url.path().starts_with("..") {
-                // Join relative path with current directory
-                let current_url = Url::parse(data_dir.url().as_str())?;
-                current_url.join(from_url.as_str())?
-            } else {
-                from_url.clone()
-            };
-
+        // Recursively load the base bundle before applying this one's manifests.
+        if let Some(resolved_url) = parent_url(&init_commit, data_dir.as_ref())? {
             // Box the recursive call to avoid infinite future size
             Box::pin(Self::open_recursive(
                 resolved_url.as_str(),
@@ -636,39 +612,8 @@ impl Bundle {
         // before reading the next. Replay rereads only the uncovered tail.
         Self::check_format_version(&version_init, &manifest_files, bundle.config()).await?;
 
-        if let Some(mut cached) = cached {
-            cached
-                .hydrate(data_dir.as_ref())
-                .await
-                .map_err(checkpoint::replay_error)?;
-            let start = bundle.operations.read().len();
-            for op in cached.operations.clone() {
-                if !bundle.skip_view_operation(&op) {
-                    bundle
-                        .apply_operation_deferred(op)
-                        .await
-                        .map_err(checkpoint::replay_error)?;
-                }
-            }
-            // Public operation history remains the original stream, including edit provenance.
-            let original = cached
-                .history
-                .iter()
-                .flat_map(|entry| entry.commit.operations())
-                .filter(|op| !bundle.skip_view_operation(op))
-                .collect::<Vec<_>>();
-            bundle.operations.write().truncate(start);
-            bundle.operations.write().extend(original);
-            *bundle.bundle_schema.write() = BundleSchema::new();
-            bundle
-                .seed_version_head(&cached.version)
-                .map_err(checkpoint::replay_error)?;
-            *bundle.last_manifest_version.write() =
-                manifest_version(cached.covers.last().ok_or("Empty checkpoint")?);
-            bundle
-                .commits
-                .write()
-                .extend(cached.history.into_iter().map(|entry| entry.commit));
+        if let Some(cached) = cached {
+            bundle.replay_checkpoint(cached, data_dir.as_ref()).await?;
         }
 
         // Load and apply each manifest in order
@@ -737,6 +682,30 @@ impl Bundle {
                     | AnyOperation::DropView(_)
             )
     }
+}
+
+/// The bundle `init` is replayed on top of: the enclosing bundle for a view,
+/// else `from`, with a relative `from` resolved against `data_dir`.
+fn parent_url(
+    init: &InitCommit,
+    data_dir: &dyn IOReadWriteDir,
+) -> Result<Option<Url>, BundlebaseError> {
+    let parent = if init.view.is_some() {
+        // A trailing slash makes "../" resolve to the enclosing directory.
+        let mut current = data_dir.url().to_string();
+        if !current.ends_with('/') {
+            current.push('/');
+        }
+        Some(Url::parse(&current)?.join("../")?)
+    } else {
+        init.from.clone()
+    };
+    Ok(match parent {
+        Some(from) if from.path().starts_with("..") => {
+            Some(Url::parse(data_dir.url().as_str())?.join(from.as_str())?)
+        }
+        other => other,
+    })
 }
 
 /// Walk all `AttachBlock` ops in a freshly-deserialized commit, parallel-load

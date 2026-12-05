@@ -29,11 +29,9 @@ pub struct CheckpointConfig {
 
 impl CheckpointConfig {
     pub fn from_provider(config: &dyn ConfigProvider) -> Result<Self, BundlebaseError> {
-        let every = config.get(&EVERY_CFG)?.unwrap_or_else(|| "50".to_string());
-        let max_age = config
-            .get(&MAX_AGE_CFG)?
-            .unwrap_or_else(|| "3d".to_string());
-        let grace = config.get(&GRACE_CFG)?.unwrap_or_else(|| "1h".to_string());
+        let every = value(config, &EVERY_CFG)?;
+        let max_age = value(config, &MAX_AGE_CFG)?;
+        let grace = value(config, &GRACE_CFG)?;
         Ok(Self {
             enabled: Self::enabled(config)?,
             every: every
@@ -48,18 +46,19 @@ impl CheckpointConfig {
 
     /// Whether checkpoints may be used, without parsing the maintenance settings.
     pub fn enabled(config: &dyn ConfigProvider) -> Result<bool, BundlebaseError> {
-        Self::parse_enabled(
-            &config
-                .get(&ENABLED_CFG)?
-                .unwrap_or_else(|| "true".to_string()),
-        )
-    }
-
-    fn parse_enabled(value: &str) -> Result<bool, BundlebaseError> {
-        value
+        let enabled = value(config, &ENABLED_CFG)?;
+        enabled
             .parse()
-            .map_err(|e| format!("Invalid checkpoint.enabled '{}': {}", value, e).into())
+            .map_err(|e| format!("Invalid checkpoint.enabled '{}': {}", enabled, e).into())
     }
+}
+
+/// The configured value, else the key's declared default.
+fn value(config: &dyn ConfigProvider, key: &ConfigKey) -> Result<String, BundlebaseError> {
+    config
+        .get(key)?
+        .or_else(|| key.default_value.map(str::to_string))
+        .ok_or_else(|| format!("No value or default for checkpoint.{}", key.key).into())
 }
 
 /// Parse an integer duration with an explicit seconds, minutes, hours, or days suffix.

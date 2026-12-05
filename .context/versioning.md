@@ -126,13 +126,17 @@ await extended.commit("Added new data")
 Checkpoints in `_bundlebase/checkpoints/` are optional caches of an exact ordered
 manifest prefix. Original manifests remain authoritative and are never deleted
 by checkpoint maintenance. Checkpoint files preserve the complete original
-commits and operations for public history, alongside a separate replay list.
-Only consecutive DELETE/UPDATE runs are consolidated into content-addressed edit
+commits and operations for public history. Replay uses those operations, except
+that each `replacements` entry swaps a range of the flattened original
+operations (`start`, `len`) for its compacted operations. Only consecutive
+DELETE/UPDATE runs of two or more are consolidated into content-addressed edit
 sidecars. Every other operation is a replay barrier; ATTACH and metadata
 operations are not blindly removed or deduplicated.
 
 Selection validates the format, checksum, cache filename, exact listed manifest
-prefix, and coverage/history consistency. An init/parent dependency digest binds
+prefix, coverage/history consistency, and that replacements are sorted, disjoint,
+in range, and cover only edit runs. A format, checksum or consistency failure is
+logged at `warn`; a stale file (changed dependency or listing) at `debug`. An init/parent dependency digest binds
 the cache to the init commit and the parent's full committed head, including view
 parents. A late manifest inside the covered prefix invalidates the cache.
 Invalid or unusable candidates fall back to another checkpoint or full replay.
@@ -165,10 +169,26 @@ hash, which says nothing about validity, so pruning protects the valid file.
 Neither records an operation. Pruning never removes manifests or edit sidecars.
 Automatic maintenance runs after durable commit publication and warns on failure
 rather than failing an already successful commit; explicit commands return errors.
-It checks the local count/age schedule before opening a parent. A structurally
-valid checkpoint can serve as a scheduling hint even if its parent dependency
-has changed; regeneration then waits for the usual local tail threshold.
-Actual creation and loading always validate the current parent dependency.
+The schedule uses names only: the manifest number in the newest checkpoint
+filename gives the covered count, and only the first uncovered manifest is read
+for its timestamp, when the count threshold is not met. Scheduling neither opens
+the parent nor reads a checkpoint. A stale or invalid newest file therefore
+delays regeneration until the usual local tail threshold. Actual creation and
+loading always validate the current parent dependency.
+
+Creation is incremental. It extends the newest valid checkpoint with the
+uncovered tail and reads only the tail manifests. The trailing edit run of the
+previous checkpoint is compacted again together with the tail, from its original
+operations, so the result is byte-identical to a build from scratch. Under the
+[designed-for workload](decisions/015-workload-model.md), commits are often more
+than `max_age` apart and almost every commit is eligible by age, so creation
+must not cost in proportion to history.
+
+Opening resolves attach sidecars once per covered commit, at most 16 commits at
+a time, and reuses those operations for replay. It reads compacted edit files
+first, so a missing or corrupt one rejects the checkpoint before replay changes
+state. Original edit files follow ordinary replay rules, including the skip of a
+missing UPDATE file.
 
 Opening scans uncovered manifests one at a time for format compatibility before
 typed replay, then rereads them individually. This trades a second read of the
@@ -182,7 +202,9 @@ collection are separate work.
 
 **Decision history:** October 2026: adopted exact-prefix, dependency-validated
 caches with separate history and replay representations to preserve history,
-operation ordering, and version identity. See
+operation ordering, and version identity. December 2026: stored replacements
+instead of a second operation list, scheduled from filenames, and built
+incrementally from the previous checkpoint. See
 [ADR-014](decisions/014-self-validating-checkpoints.md) and the end-user
 [maintenance guide](../docs/guide/maintenance.md).
 
