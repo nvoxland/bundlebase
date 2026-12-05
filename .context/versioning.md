@@ -158,8 +158,10 @@ checkpoint loading and automatic creation for diagnostic full replay.
 
 `CHECKPOINT` creates a cache of currently durable manifests without committing
 pending changes, bypassing automatic count/age/grace checks. Creation retains
-the newest two checkpoint files by descending filename. `CHECKPOINT PRUNE`
-retains the newest one by that ordering.
+the file it wrote plus the newest other file by descending filename. `CHECKPOINT
+PRUNE` retains one file: the checkpoint valid for the current parent dependency,
+or the newest if none is valid. Filenames that share a manifest number order by
+hash, which says nothing about validity, so pruning protects the valid file.
 Neither records an operation. Pruning never removes manifests or edit sidecars.
 Automatic maintenance runs after durable commit publication and warns on failure
 rather than failing an already successful commit; explicit commands return errors.

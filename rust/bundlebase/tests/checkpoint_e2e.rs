@@ -933,3 +933,102 @@ async fn due_automatic_checkpoint_revalidates_changed_parent() -> Result<(), Bun
     assert_same(cached.as_ref(), full.as_ref()).await?;
     Ok(())
 }
+
+#[tokio::test]
+async fn invalid_maintenance_settings_do_not_block_open_or_reset() -> Result<(), BundlebaseError> {
+    for (key, value) in [
+        (EVERY_CFG.key, "invalid"),
+        (MAX_AGE_CFG.key, "soon"),
+        (GRACE_CFG.key, "1x"),
+    ] {
+        let (_temp, dir) = storage(false).await?;
+        let builder =
+            BundleBuilder::create(dir.url().as_str(), Some(config(&[(key, value)])?)).await?;
+        builder.set_name("durable").await?;
+        builder.commit("published").await?;
+        builder.set_description("pending").await?;
+        // Reset reopens the bundle with the passed config. Only maintenance reads these keys.
+        builder.reset().await?;
+        assert!(builder.status().is_empty(), "{key}={value}");
+        let reopened = Bundle::open(dir.url().as_str(), Some(config(&[(key, value)])?)).await?;
+        assert_eq!(reopened.name().as_deref(), Some("durable"), "{key}={value}");
+    }
+    let (_temp, dir) = storage(false).await?;
+    let builder = BundleBuilder::create(dir.url().as_str(), Some(config(&[])?)).await?;
+    builder.set_name("durable").await?;
+    builder.commit("published").await?;
+    assert!(
+        Bundle::open(
+            dir.url().as_str(),
+            Some(config(&[(ENABLED_CFG.key, "maybe")])?)
+        )
+        .await
+        .is_err(),
+        "open reads checkpoint.enabled, so an invalid value is still an error"
+    );
+    Ok(())
+}
+
+async fn write_stale_checkpoint(
+    dir: &dyn IOReadWriteDir,
+    name: &str,
+) -> Result<(), BundlebaseError> {
+    dir.writable_subdir(META_DIR)?
+        .writable_subdir("checkpoints")?
+        .writable_file(name)?
+        .write(Bytes::from_static(b"stale"))
+        .await
+}
+
+async fn checkpoint_names(dir: &dyn IOReadWriteDir) -> Result<Vec<String>, BundlebaseError> {
+    Ok(checkpoints(dir)
+        .await?
+        .iter()
+        .filter_map(|file| file.filename().map(str::to_owned))
+        .collect())
+}
+
+#[rstest::rstest]
+#[case(false)]
+#[case(true)]
+#[tokio::test]
+async fn pruning_keeps_the_checkpoint_in_use(#[case] local: bool) -> Result<(), BundlebaseError> {
+    let (_temp, dir) = storage(local).await?;
+    let builder = BundleBuilder::create(dir.url().as_str(), Some(config(&[])?)).await?;
+    builder.set_name("first").await?;
+    builder.commit("first").await?;
+    builder.checkpoint().await?;
+    let valid = checkpoint_names(dir.as_ref()).await?.remove(0);
+    // Unusable files with the same manifest number that sort before the valid file
+    // in the descending order prune uses. A parent change leaves such files behind.
+    let stale = [
+        format!("{}ffffffffffff.yaml", &valid[..5]),
+        format!("{}fffffffffffe.yaml", &valid[..5]),
+    ];
+    for name in &stale {
+        write_stale_checkpoint(dir.as_ref(), name).await?;
+    }
+    builder.checkpoint_prune().await?;
+    assert_eq!(checkpoint_names(dir.as_ref()).await?, vec![valid.clone()]);
+
+    builder.set_name("second").await?;
+    builder.commit("second").await?;
+    let number = format!("{:05}", manifests(dir.as_ref()).await?.len());
+    let stale = [
+        format!("{number}ffffffffffff.yaml"),
+        format!("{number}fffffffffffe.yaml"),
+    ];
+    for name in &stale {
+        write_stale_checkpoint(dir.as_ref(), name).await?;
+    }
+    builder.checkpoint().await?;
+    let names = checkpoint_names(dir.as_ref()).await?;
+    assert!(
+        names
+            .iter()
+            .any(|name| name.starts_with(&number) && !stale.contains(name)),
+        "creation must keep the file it wrote: {names:?}"
+    );
+    assert_eq!(names.len(), 2, "{names:?}");
+    Ok(())
+}

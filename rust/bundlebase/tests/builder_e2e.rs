@@ -516,3 +516,38 @@ async fn test_verify_data_runs_on_read_only_bundle() -> Result<(), BundlebaseErr
     assert!(err.to_string().contains("read-only"), "{}", err);
     Ok(())
 }
+
+#[tokio::test]
+async fn commit_during_another_command_writes_only_completed_changes() -> Result<(), BundlebaseError>
+{
+    use bundlebase::bundle::operation::{AnyOperation, SetDescriptionOp};
+    use bundlebase::Bundle;
+    init();
+    let url = bundlebase::test_utils::random_memory_url();
+    let builder = BundleBuilder::create(url.as_str(), None).await?;
+    builder.set_name("durable").await?;
+    builder
+        .do_change("long command", |b| {
+            Box::pin(async move {
+                b.apply_operation(SetDescriptionOp::setup("half applied").into())
+                    .await?;
+                // Another task that shares this builder commits while this command runs.
+                b.commit("commit from another task").await?;
+                Ok(())
+            })
+        })
+        .await?;
+    let reopened = Bundle::open(url.as_str(), None).await?;
+    assert_eq!(reopened.name().as_deref(), Some("durable"));
+    assert_eq!(
+        reopened.description(),
+        None,
+        "an unfinished command must not reach the manifest"
+    );
+    assert!(builder
+        .status()
+        .operations()
+        .iter()
+        .any(|op| matches!(op, AnyOperation::SetDescription(_))));
+    Ok(())
+}

@@ -1202,6 +1202,26 @@ VERIFY DATA [UPDATE]
 
 See [Versioning](../guide/versioning.md) for details.
 
+### CHECKPOINT
+
+Caches the committed manifests in a replay checkpoint, so the bundle opens with fewer reads. It does not commit pending changes or add an operation to history. Bundlebase keeps the two newest checkpoints.
+
+```sql
+CHECKPOINT
+```
+
+See [Checkpoint Maintenance](../guide/maintenance.md) for details.
+
+### CHECKPOINT PRUNE
+
+Deletes all checkpoint files except one: the checkpoint that is valid for the bundle, or the newest if none is valid. Manifests and data files are never deleted.
+
+```sql
+CHECKPOINT PRUNE
+```
+
+See [Checkpoint Maintenance](../guide/maintenance.md) for details.
+
 ### EXPLAIN
 
 Shows the query execution plan for the bundle's dataframe or a given SQL statement.

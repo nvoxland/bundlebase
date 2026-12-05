@@ -34,10 +34,8 @@ impl CheckpointConfig {
             .get(&MAX_AGE_CFG)?
             .unwrap_or_else(|| "3d".to_string());
         let grace = config.get(&GRACE_CFG)?.unwrap_or_else(|| "1h".to_string());
-        let enabled = config
-            .get(&ENABLED_CFG)?
-            .unwrap_or_else(|| "true".to_string());
         Ok(Self {
+            enabled: Self::enabled(config)?,
             every: every
                 .parse()
                 .map_err(|e| format!("Invalid checkpoint.every '{}': {}", every, e))?,
@@ -45,10 +43,22 @@ impl CheckpointConfig {
                 .map_err(|e| format!("Invalid checkpoint.max_age: {}", e))?,
             grace: parse_duration(&grace)
                 .map_err(|e| format!("Invalid checkpoint.grace: {}", e))?,
-            enabled: enabled
-                .parse()
-                .map_err(|e| format!("Invalid checkpoint.enabled '{}': {}", enabled, e))?,
         })
+    }
+
+    /// Whether checkpoints may be used, without parsing the maintenance settings.
+    pub fn enabled(config: &dyn ConfigProvider) -> Result<bool, BundlebaseError> {
+        Self::parse_enabled(
+            &config
+                .get(&ENABLED_CFG)?
+                .unwrap_or_else(|| "true".to_string()),
+        )
+    }
+
+    fn parse_enabled(value: &str) -> Result<bool, BundlebaseError> {
+        value
+            .parse()
+            .map_err(|e| format!("Invalid checkpoint.enabled '{}': {}", value, e).into())
     }
 }
 

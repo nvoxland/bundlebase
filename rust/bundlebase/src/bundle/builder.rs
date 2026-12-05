@@ -521,12 +521,30 @@ impl BundleBuilder {
     /// builder.commit("Filter high-value transactions").await?;
     /// ```
     pub async fn commit(&self, message: &str) -> Result<&Self, BundlebaseError> {
+        self.commit_changes(message, false).await
+    }
+
+    /// Commit completed changes plus the operations the calling command has
+    /// applied so far. Only a command that publishes several manifests from
+    /// inside its own change scope (IMPORT JOIN) may call this: a plain
+    /// [`commit`](Self::commit) from another task sharing this builder must
+    /// never persist a command that is still running.
+    pub async fn commit_active_change(&self, message: &str) -> Result<&Self, BundlebaseError> {
+        self.commit_changes(message, true).await
+    }
+
+    async fn commit_changes(
+        &self,
+        message: &str,
+        include_active: bool,
+    ) -> Result<&Self, BundlebaseError> {
         // Validate no pending filters reference temporary-only functions
         let mut changes = self.status.read().changes().clone();
-        // Commands such as IMPORT JOIN publish several manifests while their
-        // outer change scope remains active. Persist that scope's current prefix
-        // alongside completed changes, rather than silently writing empty commits.
-        let active_snapshot = self.in_progress_change.read().as_ref().cloned();
+        let active_snapshot = if include_active {
+            self.in_progress_change.read().as_ref().cloned()
+        } else {
+            None
+        };
         let active_prefix = active_snapshot
             .as_ref()
             .map(|change| (change.id, change.operations.len()));

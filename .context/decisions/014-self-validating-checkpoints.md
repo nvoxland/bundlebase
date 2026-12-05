@@ -63,8 +63,9 @@ use on open, allowing diagnostic full replay.
 
 `CHECKPOINT` explicitly caches currently durable manifests without committing
 pending changes and bypasses automatic interval/grace eligibility. Creation
-retains the newest two checkpoint files by descending filename.
-`CHECKPOINT PRUNE` retains the newest one by that ordering. Neither command records an operation. Pruning deletes only recognized
+retains the file it wrote plus the newest other file by descending filename.
+`CHECKPOINT PRUNE` retains the checkpoint valid for the current dependency, or
+the newest if none is valid. Neither command records an operation. Pruning deletes only recognized
 checkpoint files, never manifests or edit sidecars. Automatic maintenance errors
 warn after the commit has succeeded; explicit maintenance reports its errors.
 

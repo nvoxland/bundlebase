@@ -21,9 +21,9 @@ It caches the manifests already committed to storage. It does not commit pending
 changes or add an operation to history. Manual creation bypasses the automatic
 commit-count and age thresholds, including the grace period.
 
-Bundlebase retains two checkpoint files after creation, ordered by descending
-filename (covered manifest number, then hash). To retain only the first file in
-that order:
+Bundlebase retains two checkpoint files after creation: the one it just wrote
+and the newest other file by filename. To keep only one checkpoint, the one that
+is valid for the bundle (or the newest if none is valid):
 
 ```sql
 CHECKPOINT PRUNE
@@ -82,5 +82,15 @@ manifests available: they remain authoritative.
 Checkpoint history still contains the complete original metadata, and ordinary
 operations still replay. Checkpoints reduce some storage reads; they do not make
 all bundle opens take constant time.
+
+## Version strings change once
+
+This release computes a bundle's version from each commit in order, so a
+checkpoint can resume it. Every existing bundle shows a new version string the
+first time this release opens it. The commits themselves do not change.
+
+A bundle that attached another bundle as a source (`bundle+...`) recorded the
+source's old version string. Reading that source reports a version mismatch.
+Attach the source again to record its new version.
 
 See [Versioning](versioning.md) for commits, history, and extending bundles.

@@ -493,11 +493,11 @@ impl Bundle {
     ) -> Result<Arc<Self>, BundlebaseError> {
         let mut visited = HashSet::new();
         let arc_bundle = Self::empty(config).await?;
+        // Read only `enabled`: an invalid maintenance setting must not block opening.
         let use_checkpoints = use_checkpoints
-            && bundlebase_common::checkpoint_config::CheckpointConfig::from_provider(
+            && bundlebase_common::checkpoint_config::CheckpointConfig::enabled(
                 arc_bundle.config().as_ref(),
-            )?
-            .enabled;
+            )?;
 
         arc_bundle.add_pack(ObjectId::BASE_PACK, Arc::new(Pack::new_base()));
 

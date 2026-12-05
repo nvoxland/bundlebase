@@ -299,9 +299,32 @@ impl BundleBuilder {
         Ok(self)
     }
 
-    /// Keep the newest checkpoint. Manifests and edit sidecars are never removed.
+    /// Keep one checkpoint: the one that is valid for the current parent, if
+    /// any, else the newest. Manifests and edit sidecars are never removed.
     pub async fn checkpoint_prune(&self) -> Result<&Self, BundlebaseError> {
-        prune(self.bundle().data_dir().as_ref(), 1).await?;
+        let data_dir = self.bundle().data_dir();
+        let manifest_dir = data_dir.writable_subdir(META_DIR)?;
+        let listing = manifest_dir.list_files().await?;
+        let manifests = super::commit::manifest_files_from_listing(&listing, manifest_dir.as_ref());
+        let init: Option<InitCommit> =
+            read_yaml(manifest_dir.file(super::INIT_FILENAME)?.as_ref()).await?;
+        let protect = match init {
+            Some(init) if !manifests.is_empty() => {
+                let head =
+                    parent_head(data_dir.as_ref(), &init, self.bundle().config().as_ref()).await?;
+                select(
+                    &listing,
+                    &manifests,
+                    manifest_dir.as_ref(),
+                    &dependency(&init, &head)?,
+                )
+                .await
+                .map(|cp| filename(&cp.covers, &cp.dependency))
+                .transpose()?
+            }
+            _ => None,
+        };
+        prune(data_dir.as_ref(), 1, protect.as_deref()).await?;
         Ok(self)
     }
 
@@ -432,14 +455,27 @@ impl BundleBuilder {
             .writable_file(&name)?
             .write(bytes::Bytes::from(yaml))
             .await?;
-        prune(data_dir.as_ref(), 2).await?;
+        prune(data_dir.as_ref(), 2, Some(name.as_str())).await?;
         Ok(())
     }
 }
 
-async fn prune(data_dir: &dyn IOReadWriteDir, keep: usize) -> Result<(), BundlebaseError> {
+/// Keep `keep` checkpoint files: `protect` when it is present, then the newest by
+/// filename. Files that share a manifest number order by hash, which says nothing
+/// about validity, so the caller protects the file it knows to be valid.
+async fn prune(
+    data_dir: &dyn IOReadWriteDir,
+    keep: usize,
+    protect: Option<&str>,
+) -> Result<(), BundlebaseError> {
     let manifest_dir = data_dir.writable_subdir(META_DIR)?;
-    let files = checkpoint_files(&manifest_dir.list_files().await?, manifest_dir.as_ref());
+    let mut files = checkpoint_files(&manifest_dir.list_files().await?, manifest_dir.as_ref());
+    if let Some(index) =
+        protect.and_then(|name| files.iter().position(|file| file.filename() == Some(name)))
+    {
+        let protected = files.remove(index);
+        files.insert(0, protected);
+    }
     for file in files.into_iter().skip(keep) {
         manifest_dir
             .writable_file(&format!(

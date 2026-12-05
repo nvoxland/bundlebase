@@ -311,7 +311,7 @@ impl BundleBuilderCommand for ImportJoinCommand {
 
                 if has_ops {
                     let message = format!("[import {}] {}", self.name, commit.message);
-                    builder.commit(&message).await?;
+                    builder.commit_active_change(&message).await?;
                 }
             }
         }
