@@ -4,8 +4,8 @@
 //! - Queries fail when source files have changed since the bundle was created
 //! - Queries succeed when source files remain unchanged
 
-use bundlebase::bundle::BundleFacade;
-use bundlebase::test_utils::{random_memory_dir, random_memory_url};
+use bundlebase::bundle::{BundleFacade, JoinTypeOption};
+use bundlebase::test_utils::{random_memory_dir, random_memory_url, test_datafile};
 use bundlebase::Bundle;
 use bundlebase_command::BundleBuilderExt;
 use bundlebase_common::BundlebaseError;
@@ -321,5 +321,97 @@ async fn test_narrow_projection_hot_block_promotion() -> Result<(), BundlebaseEr
         assert_eq!(total, 3, "query {} returned wrong row count", i);
     }
 
+    Ok(())
+}
+
+/// A committed source bundle. Returns its builder and its `bundle+` location.
+async fn source_bundle(
+) -> Result<(std::sync::Arc<bundlebase::BundleBuilder>, String), BundlebaseError> {
+    let url = random_memory_url();
+    let source = bundlebase::BundleBuilder::create(url.as_str(), None).await?;
+    source
+        .attach(test_datafile("sales-regions.csv"), None)
+        .await?;
+    source.commit("source").await?;
+    Ok((source, format!("bundle+{url}")))
+}
+
+async fn assert_version_mismatch(bundle_url: &str) -> Result<(), BundlebaseError> {
+    let err = Bundle::open(bundle_url, None)
+        .await?
+        .num_rows()
+        .await
+        .expect_err("a changed source bundle must fail the version check");
+    assert!(err.to_string().contains("Version mismatch"), "got: {err}");
+    Ok(())
+}
+
+/// The documented fix for a source bundle whose version changed (for example after
+/// the version-string change): detach the source and attach it again.
+#[tokio::test]
+async fn detach_and_attach_records_a_changed_source_bundle_version() -> Result<(), BundlebaseError>
+{
+    init();
+    let (source, location) = source_bundle().await?;
+    let bundle_url = random_memory_url();
+    let builder = bundlebase::BundleBuilder::create(bundle_url.as_str(), None).await?;
+    builder.attach(&location, None).await?;
+    builder.commit("attach source").await?;
+
+    source.set_description("new version").await?;
+    source.commit("new version").await?;
+    assert_version_mismatch(bundle_url.as_str()).await?;
+
+    let builder =
+        bundlebase::BundleBuilder::extend(Bundle::open(bundle_url.as_str(), None).await?, None)
+            .await?;
+    builder.detach_block(&location).await?;
+    builder.attach(&location, None).await?;
+    builder.commit("refresh source").await?;
+    let rows = Bundle::open(bundle_url.as_str(), None)
+        .await?
+        .num_rows()
+        .await?;
+    assert_eq!(rows, 84);
+    Ok(())
+}
+
+/// Same fix for a joined source bundle: detach it and attach it again to the join.
+#[tokio::test]
+async fn detach_and_attach_to_join_records_a_changed_source_bundle_version(
+) -> Result<(), BundlebaseError> {
+    init();
+    let (source, location) = source_bundle().await?;
+    let bundle_url = random_memory_url();
+    let builder = bundlebase::BundleBuilder::create(bundle_url.as_str(), None).await?;
+    builder
+        .attach(test_datafile("customers-0-100.csv"), None)
+        .await?;
+    builder
+        .join(
+            "regions",
+            r#"bundle."Country" = regions."Country""#,
+            Some(&location),
+            JoinTypeOption::Inner,
+        )
+        .await?;
+    builder.commit("join source").await?;
+    let expected = Bundle::open(bundle_url.as_str(), None)
+        .await?
+        .num_rows()
+        .await?;
+
+    source.set_description("new version").await?;
+    source.commit("new version").await?;
+    assert_version_mismatch(bundle_url.as_str()).await?;
+
+    builder.detach_block(&location).await?;
+    builder.attach(&location, Some("regions")).await?;
+    builder.commit("refresh source").await?;
+    let rows = Bundle::open(bundle_url.as_str(), None)
+        .await?
+        .num_rows()
+        .await?;
+    assert_eq!(rows, expected);
     Ok(())
 }

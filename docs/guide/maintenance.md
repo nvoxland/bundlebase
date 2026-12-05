@@ -117,8 +117,36 @@ This release computes a bundle's version from each commit in order, so a
 checkpoint can resume it. Every existing bundle shows a new version string the
 first time this release opens it. The commits themselves do not change.
 
-A bundle that attached another bundle as a source (`bundle+...`) recorded the
-source's old version string. Reading that source reports a version mismatch.
-Attach the source again to record its new version.
+A bundle that attached another bundle as a source (`bundle://...` or
+`bundle+...`) recorded the source's old version string. Queries on it fail with
+a version mismatch. To record the new version, detach the source, attach it
+again, and commit:
+
+=== "Async API"
+
+    ```python
+    await bundle.detach_block("bundle+s3://bucket/source")
+    await bundle.attach("bundle+s3://bucket/source")
+    await bundle.commit("Refresh source bundle")
+    ```
+
+=== "Sync API"
+
+    ```python
+    bundle.detach_block("bundle+s3://bucket/source")
+    bundle.attach("bundle+s3://bucket/source")
+    bundle.commit("Refresh source bundle")
+    ```
+
+=== "SQL"
+
+    ```sql
+    DETACH 'bundle+s3://bucket/source';
+    ATTACH 'bundle+s3://bucket/source'
+    ```
+
+If the source is joined, attach it to the join instead, for example
+`ATTACH 'bundle+s3://bucket/source' TO regions`. Attaching the source again
+without detaching it first does not fix the mismatch: the old block stays.
 
 See [Versioning](versioning.md) for commits, history, and extending bundles.
