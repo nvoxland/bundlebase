@@ -11,11 +11,25 @@ identifiers remain available.
 
 ## Create a checkpoint
 
-Run this command on a writable bundle:
+Run this on a writable bundle:
 
-```sql
-CHECKPOINT
-```
+=== "Async API"
+
+    ```python
+    await bundle.checkpoint()
+    ```
+
+=== "Sync API"
+
+    ```python
+    bundle.checkpoint()
+    ```
+
+=== "SQL"
+
+    ```sql
+    CHECKPOINT
+    ```
 
 It caches the manifests already committed to storage. It does not commit pending
 changes or add an operation to history. Manual creation bypasses the automatic
@@ -25,9 +39,23 @@ Bundlebase retains two checkpoint files after creation: the one it just wrote
 and the newest other file by filename. To keep only one checkpoint, the one that
 is valid for the bundle (or the newest if none is valid):
 
-```sql
-CHECKPOINT PRUNE
-```
+=== "Async API"
+
+    ```python
+    await bundle.checkpoint_prune()
+    ```
+
+=== "Sync API"
+
+    ```python
+    bundle.checkpoint_prune()
+    ```
+
+=== "SQL"
+
+    ```sql
+    CHECKPOINT PRUNE
+    ```
 
 Pruning removes checkpoint files only. It never deletes commit manifests or
 DELETE/UPDATE sidecars, including sidecars created for checkpoint replay.

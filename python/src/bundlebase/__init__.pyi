@@ -1479,6 +1479,34 @@ class PyBundleBuilder:
         """
         ...
 
+    async def checkpoint(self) -> "PyBundleBuilder":
+        """
+        Cache the committed manifests in a replay checkpoint.
+
+        Does not commit pending changes or add an operation to history.
+
+        Returns:
+            The bundle after creating the checkpoint
+
+        Raises:
+            ValueError: If the bundle has no commits or creation fails
+        """
+        ...
+
+    async def checkpoint_prune(self) -> "PyBundleBuilder":
+        """
+        Delete all checkpoint files except the one in use.
+
+        Manifests and data files are never deleted.
+
+        Returns:
+            The bundle after pruning
+
+        Raises:
+            ValueError: If pruning fails
+        """
+        ...
+
     async def explain(
         self,
         verbose: bool = False,

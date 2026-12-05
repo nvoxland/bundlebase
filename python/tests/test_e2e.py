@@ -2930,3 +2930,21 @@ async def test_define_metric_without_description():
         await c.commit("metric")
         op_types = {op.op_type for commit in c.history() for op in commit.operations}
         assert "defineMetric" in op_types
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_and_prune():
+    """CHECKPOINT and CHECKPOINT PRUNE through the async binding."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        bundle_path = os.path.join(tmp_dir, "bundle")
+        c = await bundlebase.create(bundle_path)
+        c = await c.attach(datafile("userdata.parquet"))
+        await c.commit("Initial data")
+        c = await c.checkpoint()
+        c = await c.checkpoint_prune()
+
+        checkpoints = os.listdir(os.path.join(bundle_path, "_bundlebase", "checkpoints"))
+        assert len(checkpoints) == 1
+        loaded = await bundlebase.open(bundle_path)
+        assert loaded.version == c.version
+        assert await loaded.num_rows() == 1000

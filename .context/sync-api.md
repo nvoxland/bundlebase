@@ -171,6 +171,7 @@ All operations work synchronously without `await`:
 - **`set_description(desc: str)`** - Set description
 - **`create_index(columns, index_type, args=None, name=None)`** - Create index (`index_type`: "btree" or "text")
 - **`drop_index(column)` / `rebuild_index(column)` / `reindex()`** - Index maintenance
+- **`checkpoint()` / `checkpoint_prune()`** - Replay checkpoint maintenance; neither commits pending changes
 - **`create_report(id, name, description, content)`** - Create or replace a stored report template
 - **`drop_report(id)`** - Drop a stored report
 - **`generate_report(id, output, no_branding=False) -> str`** - Generate PDF from stored report
