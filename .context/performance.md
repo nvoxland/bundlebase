@@ -16,6 +16,14 @@ Bundlebase is designed to handle **datasets larger than RAM** through streaming 
 
 **See:** [decisions/003-streaming-only.md](decisions/003-streaming-only.md)
 
+**Cost priorities** (from the [designed-for workload](decisions/015-workload-model.md)):
+
+1. Open and query cost - clients are mostly read-only.
+2. Bulk load throughput - writes are large and infrequent.
+3. Latency of one commit - bursts of commits are not a goal.
+
+Cost that grows in line with history size is acceptable for now. Work that repeats in proportion to history on every open or every commit is not.
+
 ---
 
 ## Expected Performance

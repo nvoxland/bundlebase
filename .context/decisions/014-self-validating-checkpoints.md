@@ -56,7 +56,9 @@ configuration scope defaults to `every=50`, `max_age=3d`, `grace=1h`, and
 `enabled=true`. A new checkpoint is eligible after the commit-count threshold or
 when the oldest uncovered commit reaches `max_age`; automatic coverage stops at
 the first commit younger than `grace`. It always covers a prefix. `every=0`
-disables automatic creation. Runtime-only `enabled=false` also disables checkpoint
+disables automatic creation. Under the [designed-for workload](015-workload-model.md),
+commits are often more than `max_age` apart, so almost every commit is eligible
+by age; creation must therefore not redo work in proportion to history. Runtime-only `enabled=false` also disables checkpoint
 use on open, allowing diagnostic full replay.
 
 `CHECKPOINT` explicitly caches currently durable manifests without committing

@@ -64,7 +64,7 @@ ADRs are numbered sequentially starting from 001. Use three digits with leading 
 - `002-datafusion-arrow.md`
 - `010-some-future-decision.md`
 
-**Next available number:** 015
+**Next available number:** 016
 
 ## Process
 
@@ -93,6 +93,7 @@ ADRs are numbered sequentially starting from 001. Use three digits with leading 
 | [012](012-native-semantic-model.md) | Native Semantic Metadata with an Ossie View | Accepted |
 | [013](013-arrow-stream-export.md) | Standard Arrow Stream Export | Accepted |
 | [014](014-self-validating-checkpoints.md) | Self-Validating Replay Checkpoints | Accepted (amended 2026-10) |
+| [015](015-workload-model.md) | Designed-For Workload | Accepted |
 
 ## References
 

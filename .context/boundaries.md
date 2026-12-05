@@ -503,6 +503,12 @@ impl Operation for SortOp {
 
 **Note:** Multiple containers can query in parallel
 
+**Storage:** Several clients can open and commit to one bundle on shared storage at the same time. There are no locks and no compare-and-swap; manifest names and replay order handle concurrent writers. Concurrent commits are rare but must be safe.
+
+**Shared builder:** One `BundleBuilder` can be shared by several tasks in one process. Reads are safe. Write commands on one builder must run one at a time; the builder does not enforce this yet.
+
+**See:** [decisions/015-workload-model.md](decisions/015-workload-model.md)
+
 ---
 
 ## Summary
