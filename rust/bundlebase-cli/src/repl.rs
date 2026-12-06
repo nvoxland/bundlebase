@@ -225,7 +225,7 @@ pub async fn start(
 
     let prompt = DefaultPrompt {
         left_prompt: DefaultPromptSegment::Basic(prompt_label(bundle.url().as_str())),
-        right_prompt: DefaultPromptSegment::CurrentDateTime,
+        right_prompt: DefaultPromptSegment::Dynamic(prompt_clock),
     };
 
     // Tracks whether the previous loop iteration ended with a Ctrl-C at the
@@ -333,7 +333,7 @@ pub async fn start(
                     continue;
                 }
             }
-            Signal::CtrlC => {
+            Signal::CtrlC(_) => {
                 // Reedline already cleared the buffer. First press warns;
                 // a second consecutive press exits.
                 if exit_armed {
@@ -355,8 +355,24 @@ pub async fn start(
     Ok(())
 }
 
+/// The local date and time for the right side of the prompt.
+fn prompt_clock() -> String {
+    chrono::Local::now()
+        .format("%m/%d/%Y %I:%M:%S %p")
+        .to_string()
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn prompt_clock_shows_date_and_time() {
+        let clock = super::prompt_clock();
+        assert!(
+            chrono::NaiveDateTime::parse_from_str(&clock, "%m/%d/%Y %I:%M:%S %p").is_ok(),
+            "unexpected clock text: {clock}"
+        );
+    }
+
     use super::prompt_label;
 
     #[test]

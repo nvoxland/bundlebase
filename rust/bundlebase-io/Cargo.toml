@@ -28,9 +28,9 @@ sha2 = { workspace = true }
 hex = "0.4"
 chrono = { version = "0.4", features = ["serde"] }
 tar = { workspace = true }
-russh = "0.64"
-russh-sftp = "3.0"
-suppaftp = { version = "12.2", features = ["tokio"] }
+russh = "0.66"
+russh-sftp = "4.0"
+suppaftp = { version = "13.1", features = ["tokio"] }
 tempfile = { workspace = true }
 shellexpand = "3.1"
 parking_lot = { workspace = true }

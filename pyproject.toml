@@ -34,11 +34,11 @@ ipykernel = {version = "^7.1.0", optional = true}
 
 [tool.poetry.group.dev.dependencies]
 maturin-import-hook = "^0.3.0"
-pytest = "^8.4"
-pytest-asyncio = "^1.2"
+pytest = "^9.2"
+pytest-asyncio = "^1.5"
 pytest-timeout = "^2.3.1"
 pytest-benchmark = "^5.1"
-mypy = "^1.18.2"
+mypy = "^2.4"
 snakeviz = "^2.2"
 bundlebase-sdk = { path = "sdk/python", develop = true }
 
@@ -47,10 +47,10 @@ pandas = ">=2.0.0"
 polars = ">=0.20.0"
 numpy = ">=1.20.0"
 nest-asyncio = "^1.6.0"
-maturin = "^1.10.2"
+maturin = "^1.16"
 pyyaml = "^6.0.3"
-tqdm = "^4.67"
-duckdb = "^1.5.6"
+tqdm = "^4.70"
+duckdb = "^2.0"
 
 [tool.poetry.group.docs]
 optional = true

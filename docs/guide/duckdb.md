@@ -55,7 +55,7 @@ def count_rows(reader):
     try:
         with duckdb.connect() as con:
             con.register("sales", reader)
-            return con.sql("SELECT COUNT(*) FROM sales").fetchone()[0]
+            return con.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
     finally:
         reader.close()
 

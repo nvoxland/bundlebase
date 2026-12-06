@@ -33,7 +33,7 @@ def data_path(tmp_path):
 def consume_duckdb(reader):
     with duckdb.connect() as con:
         con.register("sales", reader)
-        return con.sql("SELECT SUM(amount), COUNT(*) FROM sales").fetchone()
+        return con.execute("SELECT SUM(amount), COUNT(*) FROM sales").fetchone()
 
 
 @pytest.mark.asyncio
@@ -72,7 +72,7 @@ async def test_empty_schema_and_native_peek_transfer(tmp_path, data_path):
     assert empty.schema.field("id").type == pa.int64()
     assert pa.types.is_timestamp(empty.schema.field("at").type)
     assert pa.types.is_list(empty.schema.field("tags").type)
-    assert await asyncio.to_thread(lambda: duckdb.from_arrow(empty).count("*").fetchone()) == (0,)
+    assert await asyncio.to_thread(lambda: duckdb.from_arrow(empty).count("*").fetchall()[0]) == (0,)
 
     stream = await builder.as_pyarrow_stream()
     assert not await stream.is_empty()
