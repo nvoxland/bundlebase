@@ -444,14 +444,16 @@ mod tests {
             .expect("install claude");
 
         assert_eq!(report.installed, vec![AgentTarget::Claude]);
-        assert!(temp
-            .path()
-            .join(".agents/skills/bundlebase/SKILL.md")
-            .exists());
-        assert!(temp
-            .path()
-            .join(".agents/skills/bundlebase/reference.md")
-            .exists());
+        assert!(
+            temp.path()
+                .join(".agents/skills/bundlebase/SKILL.md")
+                .exists()
+        );
+        assert!(
+            temp.path()
+                .join(".agents/skills/bundlebase/reference.md")
+                .exists()
+        );
         assert!(temp.path().join(".mcp.json").exists());
         assert!(temp.path().join("CLAUDE.md").exists());
     }
@@ -539,10 +541,11 @@ mod tests {
 
         assert_eq!(report.installed, vec![AgentTarget::Claude]);
         assert_eq!(report.skipped.len(), 1);
-        assert!(temp
-            .path()
-            .join(".agents/skills/bundlebase/SKILL.md")
-            .exists());
+        assert!(
+            temp.path()
+                .join(".agents/skills/bundlebase/SKILL.md")
+                .exists()
+        );
         assert!(!temp.path().join(".vscode/mcp.json").exists());
     }
 }

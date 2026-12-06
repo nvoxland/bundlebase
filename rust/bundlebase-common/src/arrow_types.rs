@@ -222,10 +222,12 @@ mod tests {
     fn test_parse_arrow_type_invalid() {
         let result = parse_arrow_type_name("NotAType");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Unknown Arrow type name"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Unknown Arrow type name")
+        );
     }
 
     #[test]

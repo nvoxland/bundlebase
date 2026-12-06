@@ -3,9 +3,9 @@
 use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
 use arrow::datatypes::SchemaRef;
-use bundlebase::bundle::operation::RenameColumnOp;
-use bundlebase::bundle::BundleFacade;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::BundleFacade;
+use bundlebase::bundle::operation::RenameColumnOp;
 use bundlebase_common::BundlebaseError;
 use std::collections::HashMap;
 
@@ -131,8 +131,8 @@ mod tests {
 
     #[test]
     fn test_parse_normalize_column_names() {
-        use crate::parser::parse_command;
         use crate::BundleCommand;
+        use crate::parser::parse_command;
 
         let cmd = parse_command("NORMALIZE COLUMN NAMES").expect("Should parse");
         assert!(matches!(cmd, BundleCommand::NormalizeColumnNames(_)));

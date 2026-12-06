@@ -35,16 +35,15 @@ use bundlebase_connector::plugin::RemoteDirConnector;
 #[cfg(feature = "connector-web-scrape")]
 use bundlebase_connector::plugin::WebScrapeConnector;
 
-use crate::bundle::connector_entry::{self, ConnectorEntry};
 use crate::BundlebaseError;
+use crate::bundle::connector_entry::{self, ConnectorEntry};
 use std::collections::HashMap;
 use std::sync::Arc;
 
 // Re-export connector types from common
 pub use bundlebase_common::connector::{
-    format_fetch_summary, ArgSpec, AttachedFileInfo, Connector, ConnectorSignature,
-    DiscoveredLocation, FetchAction, FetchResults, FetchedSource, MaterializedData, SourceData,
-    SourceFormat,
+    ArgSpec, AttachedFileInfo, Connector, ConnectorSignature, DiscoveredLocation, FetchAction,
+    FetchResults, FetchedSource, MaterializedData, SourceData, SourceFormat, format_fetch_summary,
 };
 pub use bundlebase_common::save_as::{ResolvedSaveAs, SaveAs};
 pub use bundlebase_data::attach_format::AttachFormat;
@@ -164,10 +163,10 @@ impl ConnectorRegistry {
             if temporary_only && !e.temporary {
                 return true;
             }
-            if let Some(p) = platform {
-                if &e.platform != p {
-                    return true;
-                }
+            if let Some(p) = platform
+                && &e.platform != p
+            {
+                return true;
             }
             false
         });
@@ -437,10 +436,12 @@ mod tests {
     fn test_save_as_resolve_copy_non_attachable_errors() {
         let result = SaveAs::Copy.resolve(&SourceFormat::Xlsx, false);
         assert!(result.is_err());
-        assert!(result
-            .expect_err("err")
-            .to_string()
-            .contains("not valid for format"));
+        assert!(
+            result
+                .expect_err("err")
+                .to_string()
+                .contains("not valid for format")
+        );
     }
 
     #[test]
@@ -471,20 +472,24 @@ mod tests {
     fn test_save_as_resolve_ref_must_copy_errors() {
         let result = SaveAs::Ref.resolve(&SourceFormat::Csv, true);
         assert!(result.is_err());
-        assert!(result
-            .expect_err("err")
-            .to_string()
-            .contains("requires data to be copied"));
+        assert!(
+            result
+                .expect_err("err")
+                .to_string()
+                .contains("requires data to be copied")
+        );
     }
 
     #[test]
     fn test_save_as_resolve_ref_non_attachable_errors() {
         let result = SaveAs::Ref.resolve(&SourceFormat::Xlsx, false);
         assert!(result.is_err());
-        assert!(result
-            .expect_err("err")
-            .to_string()
-            .contains("not valid for format"));
+        assert!(
+            result
+                .expect_err("err")
+                .to_string()
+                .contains("not valid for format")
+        );
     }
 
     #[test]

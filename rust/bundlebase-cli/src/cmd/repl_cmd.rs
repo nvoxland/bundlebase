@@ -1,6 +1,6 @@
 //! The `repl` subcommand — interactive REPL mode.
 
-use super::{load_config, open_bundle_with_create_hint, BundleArgs};
+use super::{BundleArgs, load_config, open_bundle_with_create_hint};
 use bundlebase::{BundleBuilder, BundleFacade};
 use bundlebase_cli::OutputFormat;
 use bundlebase_common::BundlebaseError;

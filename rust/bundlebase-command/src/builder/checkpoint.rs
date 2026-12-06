@@ -53,7 +53,7 @@ impl BundleBuilderCommand for CheckpointPruneCommand {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{parser::parse_command, BundleCommand};
+    use crate::{BundleCommand, parser::parse_command};
 
     #[test]
     fn parse_checkpoint_and_prune_round_trip() -> Result<(), BundlebaseError> {

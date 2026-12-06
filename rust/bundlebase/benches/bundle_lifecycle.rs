@@ -12,8 +12,8 @@ use bench_data::ALL_FORMATS;
 use bench_helpers::{create_runtime, fresh_dir};
 use bundlebase::BundleBuilder;
 use bundlebase_command::BundleBuilderExt;
-use criterion::{criterion_group, BenchmarkId, Criterion, Throughput};
-use data_generator::{SCALE_10K, SCALE_1K};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group};
+use data_generator::{SCALE_1K, SCALE_10K};
 
 fn bench_create_bundle(c: &mut Criterion) {
     let rt = create_runtime();

@@ -101,13 +101,13 @@ impl Operation for DeleteOp {
                 .collect();
             for deletion in &deletions {
                 if let Some(block) = blocks.get(&deletion.block) {
-                    if let (Some(rows), Some(last)) = (block.num_rows(), deletion.rows.max()) {
-                        if last >= rows as u64 {
-                            return Err(DataFusionError::Execution(format!(
-                                "DELETE vector for {} references row {last} outside block with {rows} rows",
-                                deletion.block
-                            )));
-                        }
+                    if let (Some(rows), Some(last)) = (block.num_rows(), deletion.rows.max())
+                        && last >= rows as u64
+                    {
+                        return Err(DataFusionError::Execution(format!(
+                            "DELETE vector for {} references row {last} outside block with {rows} rows",
+                            deletion.block
+                        )));
                     }
                     pending.push((block.clone(), &deletion.rows));
                 } else {

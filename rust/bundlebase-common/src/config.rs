@@ -366,7 +366,7 @@ pub mod change_hook {
         registry()
             .read()
             .iter()
-            .find(|(&(s, k), _)| s == scope_name && k == key_name)
+            .find(|&(&(s, k), _)| s == scope_name && k == key_name)
             .map(|(_, v)| v.clone())
             .unwrap_or_default()
     }

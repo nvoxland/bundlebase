@@ -164,8 +164,8 @@ impl BundleFacadeCommand for ExportSourceCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_basic() {

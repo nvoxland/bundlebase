@@ -86,8 +86,8 @@ impl BundleBuilderCommand for DeleteCommand {
 #[cfg(test)]
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_delete_simple() {

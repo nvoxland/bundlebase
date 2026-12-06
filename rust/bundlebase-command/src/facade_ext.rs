@@ -51,7 +51,7 @@ pub trait BundleFacadeCommandExt {
     ///
     /// This method determines the output schema and display shape without executing the statement.
     async fn response_schema(&self, sql: &str)
-        -> Result<(SchemaRef, OutputShape), BundlebaseError>;
+    -> Result<(SchemaRef, OutputShape), BundlebaseError>;
 
     /// Returns the query execution plan as a stream.
     async fn explain(

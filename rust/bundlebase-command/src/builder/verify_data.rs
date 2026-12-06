@@ -2,9 +2,9 @@
 
 use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::UpdateVersionOp;
 use bundlebase::BundleBuilder;
 use bundlebase::BundleFacade;
+use bundlebase::bundle::operation::UpdateVersionOp;
 use bundlebase_common::BundlebaseError;
 use bundlebase_data::BlockId;
 use std::collections::HashMap;
@@ -131,9 +131,9 @@ async fn update_version(
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_verify_data() {

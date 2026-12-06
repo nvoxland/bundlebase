@@ -1,20 +1,20 @@
 //! Fetch command implementations.
 
-use crate::parser::{extract_identifier, quote_identifier};
 use crate::BundleBuilderCommand;
+use crate::parser::{extract_identifier, quote_identifier};
 use crate::{CommandParsing, Rule};
+use bundlebase::ExpectedColumn;
+use bundlebase::bundle::BundleFacade;
 use bundlebase::bundle::operation::{
     AnyOperation, AttachBlockOp, BatchedSource, DetachBlockOp, SourceInfo,
 };
-use bundlebase::bundle::BundleFacade;
 use bundlebase::source::{FetchAction, FetchResults, SyncMode};
-use bundlebase::ExpectedColumn;
 use bundlebase::{Bundle, BundleBuilder};
-use bundlebase_common::progress::ProgressScope;
 use bundlebase_common::BundlebaseError;
-use bundlebase_data::attach_format::AttachFormat;
+use bundlebase_common::progress::ProgressScope;
 use bundlebase_data::BlockId;
 use bundlebase_data::ObjectId;
+use bundlebase_data::attach_format::AttachFormat;
 use futures::StreamExt;
 use log::{info, warn};
 use std::collections::HashMap;
@@ -1290,10 +1290,11 @@ fn build_batch_sources(chunk: &[(AttachBlockOp, String)]) -> Vec<BatchedSource> 
 /// per-source counts in `batch_small_ops` directly.
 pub(crate) fn populate_batch_source_num_rows(op: &mut AttachBlockOp) {
     let total = op.num_rows;
-    if let Some(ref mut si) = op.source_info {
-        if si.batch_sources.len() == 1 && si.batch_sources[0].num_rows.is_none() {
-            si.batch_sources[0].num_rows = total;
-        }
+    if let Some(ref mut si) = op.source_info
+        && si.batch_sources.len() == 1
+        && si.batch_sources[0].num_rows.is_none()
+    {
+        si.batch_sources[0].num_rows = total;
     }
 }
 
@@ -1403,9 +1404,9 @@ fn validate_schema_against_expected(
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_fetch_base() {

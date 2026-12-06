@@ -1,6 +1,6 @@
+use bundlebase::Bundle;
 use bundlebase::bundle::{BundleBuilder, BundleFacade};
 use bundlebase::test_utils::test_datafile;
-use bundlebase::Bundle;
 use bundlebase_command::{BundleBuilderExt, BundleFacadeCommandExt};
 use datafusion::common::ScalarValue;
 use futures::StreamExt;

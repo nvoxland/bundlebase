@@ -198,12 +198,14 @@ mod tests {
             peeked: None,
         });
         let batch = reader.next_native().expect("batch").expect("valid batch");
-        assert!(reader
-            .next_native()
-            .expect("error result")
-            .expect_err("later error")
-            .to_string()
-            .contains("bridge test failure"));
+        assert!(
+            reader
+                .next_native()
+                .expect("error result")
+                .expect_err("later error")
+                .to_string()
+                .contains("bridge test failure")
+        );
         assert_eq!(drops.load(Ordering::SeqCst), 1);
         assert_eq!(error_drops.load(Ordering::SeqCst), 1);
         assert_eq!(batch.num_rows(), 1);
@@ -231,12 +233,14 @@ mod tests {
         assert_eq!(polls.load(Ordering::SeqCst), 1);
         assert_eq!(drops.load(Ordering::SeqCst), 1);
         let (mut failing, _, drops) = reader(1, true);
-        assert!(failing
-            .next_native()
-            .expect("error result")
-            .expect_err("stream fails")
-            .to_string()
-            .contains("bridge test failure"));
+        assert!(
+            failing
+                .next_native()
+                .expect("error result")
+                .expect_err("stream fails")
+                .to_string()
+                .contains("bridge test failure")
+        );
         assert_eq!(drops.load(Ordering::SeqCst), 1);
         assert!(failing.next_native().is_none());
     }

@@ -20,7 +20,7 @@ use pyo3::types::PyModule;
 
 use builder::{PyBundleBuilder, PyBundleStatus, PyChange, PyFetchResults, PyFetchedSource};
 use bundle::{PyBundle, PyFileVerificationResult, PyVerificationResults};
-use bundle_config::{config_from_python, PyBundleConfig};
+use bundle_config::{PyBundleConfig, config_from_python};
 use commit::PyCommit;
 use operation::PyOperation;
 use record_batch_stream::PyRecordBatchStream;

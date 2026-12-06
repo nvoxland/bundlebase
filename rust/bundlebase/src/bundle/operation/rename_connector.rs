@@ -150,10 +150,10 @@ impl Operation for RenameConnectorOp {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+    use crate::NamespacedName;
     use crate::bundle::connector_entry::ConnectorEntry;
     use crate::platform::Platform;
     use crate::udf::UdfRuntime;
-    use crate::NamespacedName;
 
     #[test]
     fn test_describe() {
@@ -288,10 +288,12 @@ mod tests {
         op.apply(&bundle).await.expect("apply");
 
         assert!(!bundle.connector_registry().read().has_entry("acme.weather"));
-        assert!(bundle
-            .connector_registry()
-            .read()
-            .has_entry("acme.weather_v2"));
+        assert!(
+            bundle
+                .connector_registry()
+                .read()
+                .has_entry("acme.weather_v2")
+        );
     }
 
     #[tokio::test]
@@ -329,10 +331,12 @@ mod tests {
         op.apply(&bundle).await.expect("apply");
 
         assert!(!bundle.connector_registry().read().has_entry("acme.weather"));
-        assert!(bundle
-            .connector_registry()
-            .read()
-            .has_entry("acme.weather_v2"));
+        assert!(
+            bundle
+                .connector_registry()
+                .read()
+                .has_entry("acme.weather_v2")
+        );
         // Both entries should be renamed
         let entries: Vec<_> = bundle
             .connector_registry()

@@ -1,6 +1,6 @@
 use crate::btree_index::IndexedValue;
 use bundlebase_common::BundlebaseError;
-use datafusion::logical_expr::{expr, BinaryExpr, Expr, Like, Operator};
+use datafusion::logical_expr::{BinaryExpr, Expr, Like, Operator, expr};
 
 /// Represents the type of index predicate extracted from a filter expression
 #[derive(Debug, Clone, PartialEq)]
@@ -124,13 +124,12 @@ impl FilterAnalyzer {
                     Expr::Column(col),
                     Expr::Literal(datafusion::common::ScalarValue::Utf8(Some(pat)), _),
                 ) = (expr.as_ref(), pattern.as_ref())
+                    && let Some(prefix) = extract_like_prefix(pat)
                 {
-                    if let Some(prefix) = extract_like_prefix(pat) {
-                        return Ok(IndexableFilter {
-                            column: col.name.clone(),
-                            predicate: IndexPredicate::Prefix(prefix),
-                        });
-                    }
+                    return Ok(IndexableFilter {
+                        column: col.name.clone(),
+                        predicate: IndexPredicate::Prefix(prefix),
+                    });
                 }
                 Err("LIKE pattern is not a simple prefix (prefix%)".into())
             }

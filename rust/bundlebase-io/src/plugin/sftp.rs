@@ -8,11 +8,11 @@ use crate::registry::IOFactory;
 use crate::{BundlebaseError, ConfigProvider};
 use crate::{FileInfo, IOReadDir, IOReadFile, IOReadWriteFile};
 use async_trait::async_trait;
-use bundlebase_common::{config_keys, config_scopes, ConfigKey, ConfigScope};
+use bundlebase_common::{ConfigKey, ConfigScope, config_keys, config_scopes};
 use bytes::Bytes;
 use futures::stream::BoxStream;
 use russh::client::{self, AuthResult, Handle};
-use russh::keys::{load_secret_key, PrivateKeyWithHashAlg, PublicKeyOrCertificate};
+use russh::keys::{PrivateKeyWithHashAlg, PublicKeyOrCertificate, load_secret_key};
 use russh_sftp::client::SftpSession;
 use std::fmt::Debug;
 use std::path::Path;
@@ -593,10 +593,12 @@ mod tests {
         let url = Url::parse("sftp://user@example.com").unwrap();
         let result = parse_sftp_url(&url);
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("must include a path"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("must include a path")
+        );
     }
 
     #[test]

@@ -54,9 +54,11 @@ async fn checkpointed_import_join_commits_active_changes_once() -> Result<(), Bu
     assert_eq!(imported.len(), 2);
     assert_eq!(imported[0].message, "[import regions] original regions");
     assert_eq!(imported[1].message, "[import regions] second regions batch");
-    assert!(imported
-        .iter()
-        .all(|commit| !commit.operations().is_empty()));
+    assert!(
+        imported
+            .iter()
+            .all(|commit| !commit.operations().is_empty())
+    );
     assert_eq!(history.len(), 3, "no empty outer-scope manifest");
 
     let reopened = Bundle::open(target_url.as_str(), None).await?;

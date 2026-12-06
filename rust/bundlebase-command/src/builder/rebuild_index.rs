@@ -1,7 +1,7 @@
 //! RebuildIndex command implementation.
 
-use crate::parser::{extract_identifier, quote_identifier};
 use crate::BundleBuilderCommand;
+use crate::parser::{extract_identifier, quote_identifier};
 use crate::{CommandParsing, Rule};
 use bundlebase::BundleBuilder;
 use bundlebase::BundleFacade;
@@ -88,9 +88,9 @@ impl BundleBuilderCommand for RebuildIndexCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_rebuild_index() {

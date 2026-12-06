@@ -21,10 +21,10 @@ use bundlebase_common::connector::{
 };
 use bundlebase_common::source_utils as shared_utils;
 use bundlebase_common::{
-    config_keys, config_scopes, BundlebaseError, ConfigKey, ConfigProvider, ConfigScope, Scope,
+    BundlebaseError, ConfigKey, ConfigProvider, ConfigScope, Scope, config_keys, config_scopes,
 };
-use futures::stream::BoxStream;
 use futures::StreamExt;
+use futures::stream::BoxStream;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio_postgres::{Client, NoTls, Row};
@@ -214,10 +214,10 @@ impl PostgresConnector {
     ) -> Vec<(String, String)> {
         let mut boundaries = Vec::new();
         for loc in attached_locations {
-            if let Ok(parsed) = Self::parse_location(loc) {
-                if parsed.sort_col == sort_column {
-                    boundaries.push((parsed.min, parsed.max));
-                }
+            if let Ok(parsed) = Self::parse_location(loc)
+                && parsed.sort_col == sort_column
+            {
+                boundaries.push((parsed.min, parsed.max));
             }
         }
         // Sort by min value for consistent ordering
@@ -783,18 +783,21 @@ mod tests {
         assert_eq!(sig.name, "postgres");
         assert_eq!(sig.arg_specs.len(), 4);
         assert!(sig.arg_specs.iter().any(|s| s.name == "url" && s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "query" && s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "sort_column" && s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "batch_size" && !s.required));
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "query" && s.required)
+        );
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "sort_column" && s.required)
+        );
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "batch_size" && !s.required)
+        );
         // Check default batch_size is 1000000
         let batch_spec = sig
             .arg_specs
@@ -836,11 +839,13 @@ mod tests {
         );
         args.insert("query".to_string(), "SELECT * FROM users".to_string());
         args.insert("sort_column".to_string(), "id".to_string());
-        assert!({
-            let sig = func.signature();
-            validate_connector_args(&args, &sig).and_then(|_| func.validate_args(&args))
-        }
-        .is_ok());
+        assert!(
+            {
+                let sig = func.signature();
+                validate_connector_args(&args, &sig).and_then(|_| func.validate_args(&args))
+            }
+            .is_ok()
+        );
     }
 
     #[test]
@@ -853,11 +858,13 @@ mod tests {
         );
         args.insert("query".to_string(), "SELECT * FROM users".to_string());
         args.insert("sort_column".to_string(), "id".to_string());
-        assert!({
-            let sig = func.signature();
-            validate_connector_args(&args, &sig).and_then(|_| func.validate_args(&args))
-        }
-        .is_ok());
+        assert!(
+            {
+                let sig = func.signature();
+                validate_connector_args(&args, &sig).and_then(|_| func.validate_args(&args))
+            }
+            .is_ok()
+        );
     }
 
     #[test]
@@ -890,10 +897,12 @@ mod tests {
             validate_connector_args(&args, &sig).and_then(|_| func.validate_args(&args))
         };
         assert!(result.is_err());
-        assert!(result
-            .expect_err("expected error")
-            .to_string()
-            .contains("PostgreSQL"));
+        assert!(
+            result
+                .expect_err("expected error")
+                .to_string()
+                .contains("PostgreSQL")
+        );
     }
 
     #[test]

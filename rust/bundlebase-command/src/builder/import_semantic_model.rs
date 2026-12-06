@@ -52,7 +52,7 @@ impl BundleBuilderCommand for ImportSemanticModelCommand {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{parser::parse_command, BundleCommand};
+    use crate::{BundleCommand, parser::parse_command};
 
     #[test]
     fn import_modes_and_round_trip() -> Result<(), BundlebaseError> {

@@ -1,8 +1,8 @@
+use bundlebase::AnyOperation;
+use bundlebase::Operation;
 use bundlebase::bundle::BundleFacade;
 use bundlebase::op_field;
 use bundlebase::test_utils::{assert_vec_regexp, random_memory_url, test_datafile};
-use bundlebase::AnyOperation;
-use bundlebase::Operation;
 use bundlebase_command::BundleBuilderExt;
 use bundlebase_common::BundlebaseError;
 

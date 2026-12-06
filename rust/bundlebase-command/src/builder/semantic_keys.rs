@@ -110,7 +110,7 @@ impl BundleBuilderCommand for DropPrimaryKeyCommand {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{parser::parse_command, BundleCommand};
+    use crate::{BundleCommand, parser::parse_command};
 
     #[test]
     fn keys_parse_and_round_trip() -> Result<(), BundlebaseError> {

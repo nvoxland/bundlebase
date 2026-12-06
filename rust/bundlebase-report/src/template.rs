@@ -216,27 +216,30 @@ fn convert_inline(text: &str) -> String {
 
     while i < len {
         // Bold: **text** → *text*
-        if i + 1 < len && chars[i] == '*' && chars[i + 1] == '*' {
-            if let Some(end) = find_closing(&chars, i + 2, &['*', '*']) {
-                result.push('*');
-                let inner: String = chars[i + 2..end].iter().collect();
-                result.push_str(&inner);
-                result.push('*');
-                i = end + 2;
-                continue;
-            }
+        if i + 1 < len
+            && chars[i] == '*'
+            && chars[i + 1] == '*'
+            && let Some(end) = find_closing(&chars, i + 2, &['*', '*'])
+        {
+            result.push('*');
+            let inner: String = chars[i + 2..end].iter().collect();
+            result.push_str(&inner);
+            result.push('*');
+            i = end + 2;
+            continue;
         }
 
         // Italic: *text* → _text_ (single asterisk, not double)
-        if chars[i] == '*' && (i + 1 >= len || chars[i + 1] != '*') {
-            if let Some(end) = find_closing_single(&chars, i + 1, '*') {
-                result.push('_');
-                let inner: String = chars[i + 1..end].iter().collect();
-                result.push_str(&inner);
-                result.push('_');
-                i = end + 1;
-                continue;
-            }
+        if chars[i] == '*'
+            && (i + 1 >= len || chars[i + 1] != '*')
+            && let Some(end) = find_closing_single(&chars, i + 1, '*')
+        {
+            result.push('_');
+            let inner: String = chars[i + 1..end].iter().collect();
+            result.push_str(&inner);
+            result.push('_');
+            i = end + 1;
+            continue;
         }
 
         // Escape Typst-special characters in regular text

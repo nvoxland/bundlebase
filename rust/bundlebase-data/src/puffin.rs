@@ -380,9 +380,11 @@ mod tests {
         );
         let decoded = deserialize(&bytes).expect("deserialize");
         assert_eq!(decoded.len(), 3);
-        assert!(decoded
-            .iter()
-            .any(|v| v.positions.contains(i64::MAX as u64)));
+        assert!(
+            decoded
+                .iter()
+                .any(|v| v.positions.contains(i64::MAX as u64))
+        );
         assert_eq!(serialize(&decoded).expect("serialize decoded"), bytes);
         let metadata = footer(&bytes);
         for blob in metadata["blobs"].as_array().expect("blobs") {
@@ -420,9 +422,11 @@ mod tests {
 
     #[test]
     fn empty_and_position_limits() {
-        assert!(deserialize(&serialize(&[]).expect("empty"))
-            .expect("decode")
-            .is_empty());
+        assert!(
+            deserialize(&serialize(&[]).expect("empty"))
+                .expect("decode")
+                .is_empty()
+        );
         let empty = vector("empty.csv", []);
         assert!(
             deserialize(&serialize(&[empty]).expect("empty vector")).expect("decode")[0]
@@ -467,10 +471,12 @@ mod tests {
             bad[index] ^= 0xff;
             assert!(deserialize(&bad).is_err(), "magic at {index}");
         }
-        assert!(deserialize(b"BBTOMB02legacy tombstone")
-            .expect_err("legacy")
-            .to_string()
-            .contains("Unsupported DELETE format"));
+        assert!(
+            deserialize(b"BBTOMB02legacy tombstone")
+                .expect_err("legacy")
+                .to_string()
+                .contains("Unsupported DELETE format")
+        );
     }
 
     #[test]
@@ -531,10 +537,12 @@ mod tests {
         let bytes = serialize(&[vector("x", [1, 3, 5])]).expect("serialize");
         let mut bad_crc = bytes.clone();
         bad_crc[12] ^= 1;
-        assert!(deserialize(&bad_crc)
-            .expect_err("CRC")
-            .to_string()
-            .contains("CRC-32"));
+        assert!(
+            deserialize(&bad_crc)
+                .expect_err("CRC")
+                .to_string()
+                .contains("CRC-32")
+        );
         for value in [-1i32, i32::MAX] {
             let mut bad = bytes.clone();
             bad[4..8].copy_from_slice(&value.to_be_bytes());

@@ -277,11 +277,11 @@ async fn test_version_uncommitted_temp_via_facade() {
 async fn test_commit_blocked_by_temp_function_in_filter() -> Result<(), BundlebaseError> {
     init();
     use arrow::datatypes::DataType;
-    use bundlebase::bundle::function_entry::{parse_function_name, FunctionEntry, FunctionKind};
+    use bundlebase::bundle::function_entry::{FunctionEntry, FunctionKind, parse_function_name};
     use bundlebase_common::object_id::ObjectId;
     use bundlebase_common::platform::Platform;
-    use bundlebase_udf::bridge::ipc_bridge::new_subprocess_cache;
     use bundlebase_udf::UdfRuntime;
+    use bundlebase_udf::bridge::ipc_bridge::new_subprocess_cache;
     use datafusion::logical_expr::ScalarUDF;
 
     let builder = BundleBuilder::create("memory:///test_temp_guard", None).await?;
@@ -520,8 +520,8 @@ async fn test_verify_data_runs_on_read_only_bundle() -> Result<(), BundlebaseErr
 #[tokio::test]
 async fn commit_during_another_command_writes_only_completed_changes() -> Result<(), BundlebaseError>
 {
-    use bundlebase::bundle::operation::{AnyOperation, SetDescriptionOp};
     use bundlebase::Bundle;
+    use bundlebase::bundle::operation::{AnyOperation, SetDescriptionOp};
     init();
     let url = bundlebase::test_utils::random_memory_url();
     let builder = BundleBuilder::create(url.as_str(), None).await?;
@@ -544,10 +544,12 @@ async fn commit_during_another_command_writes_only_completed_changes() -> Result
         None,
         "an unfinished command must not reach the manifest"
     );
-    assert!(builder
-        .status()
-        .operations()
-        .iter()
-        .any(|op| matches!(op, AnyOperation::SetDescription(_))));
+    assert!(
+        builder
+            .status()
+            .operations()
+            .iter()
+            .any(|op| matches!(op, AnyOperation::SetDescription(_)))
+    );
     Ok(())
 }

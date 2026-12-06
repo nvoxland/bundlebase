@@ -1,13 +1,13 @@
+use crate::bundle::BundleFacade;
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::operation::Operation;
-use crate::bundle::BundleFacade;
 use crate::object_id::ColumnId;
 use crate::{Bundle, BundlebaseError};
 use arrow_schema::DataType;
 use datafusion::common::Column;
 use datafusion::common::DataFusionError;
 use datafusion::dataframe::DataFrame;
-use datafusion::logical_expr::{expr::Cast, Expr};
+use datafusion::logical_expr::{Expr, expr::Cast};
 use datafusion::prelude::SessionContext;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;

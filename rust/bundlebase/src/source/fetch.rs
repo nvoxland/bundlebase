@@ -15,8 +15,8 @@ use bundlebase_common::source_utils::{
     record_batch_stream_to_parquet,
 };
 use bytes::Bytes;
-use futures::stream;
 use futures::StreamExt;
+use futures::stream;
 use log::debug;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;

@@ -1,5 +1,5 @@
-use ::bundlebase::bundle::AnyOperation;
 use ::bundlebase::Operation;
+use ::bundlebase::bundle::AnyOperation;
 use pyo3::prelude::*;
 
 #[pyclass(skip_from_py_object)]

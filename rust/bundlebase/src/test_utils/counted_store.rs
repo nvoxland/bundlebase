@@ -11,8 +11,8 @@
 //! [`counted_requests_under`] and a prefix that only your test uses (a temp
 //! directory).
 
-use futures::stream::BoxStream;
 use futures::StreamExt;
+use futures::stream::BoxStream;
 use object_store::local::LocalFileSystem;
 use object_store::path::Path as ObjectPath;
 use object_store::{

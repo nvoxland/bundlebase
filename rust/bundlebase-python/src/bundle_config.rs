@@ -1,4 +1,4 @@
-use ::bundlebase::bundle_config::{validated_scope, PassedBundleConfig, Scope};
+use ::bundlebase::bundle_config::{PassedBundleConfig, Scope, validated_scope};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -58,12 +58,10 @@ pub fn config_from_python(obj: &Bound<PyAny>) -> PyResult<PassedBundleConfig> {
                     config.set(&scope, &nested_key_str, &nested_value_str);
                 }
             } else {
-                return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
-                    format!(
-                        "Config key '{}' must be nested under a scope path. Example: {{\"s3://\": {{\"{}\": \"value\"}}}}",
-                        key_str, key_str
-                    ),
-                ));
+                return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(format!(
+                    "Config key '{}' must be nested under a scope path. Example: {{\"s3://\": {{\"{}\": \"value\"}}}}",
+                    key_str, key_str
+                )));
             }
         }
 

@@ -6,7 +6,7 @@
 //! With `FOR CAST TO <type>`: shows non-castable values and their counts.
 
 use crate::parser::extract_identifier;
-use crate::response::{single_batch_stream, OutputShape};
+use crate::response::{OutputShape, single_batch_stream};
 use crate::{BundleFacadeCommand, CommandParsing, Rule};
 use arrow::array::{ArrayRef, Int64Array, RecordBatch, StringArray};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
@@ -84,21 +84,19 @@ impl BundleFacadeCommand for ProfileColumnCommand {
 
         // Fast path: use pre-computed layout stats when available (CSV/JSONL blocks only,
         // and only for the basic profile — FOR CAST TO always needs a full scan).
-        if self.for_cast_to.is_none() {
-            if let Some(result) = try_profile_from_stats(facade, &self.name).await? {
-                let (values, counts) = result;
-                let batch = RecordBatch::try_new(
-                    Arc::clone(&output_schema),
-                    vec![
-                        Arc::new(StringArray::from(values)) as ArrayRef,
-                        Arc::new(Int64Array::from(counts)) as ArrayRef,
-                    ],
-                )
-                .map_err(|e| {
-                    BundlebaseError::from(format!("Failed to create record batch: {}", e))
-                })?;
-                return single_batch_stream(output_schema, batch);
-            }
+        if self.for_cast_to.is_none()
+            && let Some(result) = try_profile_from_stats(facade, &self.name).await?
+        {
+            let (values, counts) = result;
+            let batch = RecordBatch::try_new(
+                Arc::clone(&output_schema),
+                vec![
+                    Arc::new(StringArray::from(values)) as ArrayRef,
+                    Arc::new(Int64Array::from(counts)) as ArrayRef,
+                ],
+            )
+            .map_err(|e| BundlebaseError::from(format!("Failed to create record batch: {}", e)))?;
+            return single_batch_stream(output_schema, batch);
         }
 
         // Slow path: full SQL scan.
@@ -252,8 +250,8 @@ async fn try_profile_from_stats(
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_profile_column_basic() {

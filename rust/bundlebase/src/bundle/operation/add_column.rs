@@ -1,8 +1,8 @@
+use crate::bundle::BundleFacade;
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::check_text_ordering_comparison_named;
-use crate::bundle::operation::filter::internal_to_display_names;
 use crate::bundle::operation::Operation;
-use crate::bundle::BundleFacade;
+use crate::bundle::operation::filter::internal_to_display_names;
 use crate::catalog::BundleViewTable;
 use crate::object_id::ColumnId;
 use crate::{Bundle, BundlebaseError};

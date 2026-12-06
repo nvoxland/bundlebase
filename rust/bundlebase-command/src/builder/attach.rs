@@ -1,11 +1,11 @@
 //! Attach command implementation.
 
+use crate::BundleBuilderCommand;
 use crate::parser::extract_string_content;
 use crate::parser::{extract_identifier, quote_identifier};
-use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::AttachBlockOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::AttachBlockOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to attach a data block to the bundle.
@@ -213,9 +213,9 @@ impl BundleBuilderCommand for AttachCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_attach_simple() {

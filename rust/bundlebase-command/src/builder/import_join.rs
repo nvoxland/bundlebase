@@ -81,25 +81,24 @@ fn find_bundle_source_url(
 ) -> Result<String, BundlebaseError> {
     let operations = builder.bundle().operations();
     for op in &operations {
-        if let AnyOperation::AttachBlock(attach) = op {
-            if attach.pack == *pack_id
-                && (attach.location.starts_with("bundle://")
-                    || attach.location.starts_with("bundlebase://")
-                    || attach.location.starts_with("bundle+")
-                    || attach.location.starts_with("bundlebase+"))
-            {
-                // Extract the bundle path from the URL
-                let path = if attach.location.starts_with("bundle+") {
-                    &attach.location["bundle+".len()..]
-                } else if attach.location.starts_with("bundlebase+") {
-                    &attach.location["bundlebase+".len()..]
-                } else if attach.location.starts_with("bundle://") {
-                    &attach.location["bundle://".len()..]
-                } else {
-                    &attach.location["bundlebase://".len()..]
-                };
-                return Ok(path.to_string());
-            }
+        if let AnyOperation::AttachBlock(attach) = op
+            && attach.pack == *pack_id
+            && (attach.location.starts_with("bundle://")
+                || attach.location.starts_with("bundlebase://")
+                || attach.location.starts_with("bundle+")
+                || attach.location.starts_with("bundlebase+"))
+        {
+            // Extract the bundle path from the URL
+            let path = if attach.location.starts_with("bundle+") {
+                &attach.location["bundle+".len()..]
+            } else if attach.location.starts_with("bundlebase+") {
+                &attach.location["bundlebase+".len()..]
+            } else if attach.location.starts_with("bundle://") {
+                &attach.location["bundle://".len()..]
+            } else {
+                &attach.location["bundlebase://".len()..]
+            };
+            return Ok(path.to_string());
         }
     }
 
@@ -387,9 +386,9 @@ async fn copy_data_files(
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     // --- Parsing tests ---
 
@@ -673,32 +672,38 @@ mod tests {
 
     #[test]
     fn test_remap_keeps_column_ops() {
-        assert!(remap_operation(
-            &AnyOperation::RenameColumn(RenameColumnOp {
-                id: "00000000000000c1".try_into().unwrap(),
-                new_name: "x".into(),
-            }),
-            &HashMap::new(),
-            &HashMap::new()
-        )
-        .is_some());
+        assert!(
+            remap_operation(
+                &AnyOperation::RenameColumn(RenameColumnOp {
+                    id: "00000000000000c1".try_into().unwrap(),
+                    new_name: "x".into(),
+                }),
+                &HashMap::new(),
+                &HashMap::new()
+            )
+            .is_some()
+        );
 
-        assert!(remap_operation(
-            &AnyOperation::DropColumn(DropColumnOp {
-                id: "00000000000000c1".try_into().unwrap(),
-            }),
-            &HashMap::new(),
-            &HashMap::new()
-        )
-        .is_some());
+        assert!(
+            remap_operation(
+                &AnyOperation::DropColumn(DropColumnOp {
+                    id: "00000000000000c1".try_into().unwrap(),
+                }),
+                &HashMap::new(),
+                &HashMap::new()
+            )
+            .is_some()
+        );
 
-        assert!(remap_operation(
-            &AnyOperation::DetachBlock(DetachBlockOp {
-                id: "00000000000000cc".try_into().unwrap(),
-            }),
-            &HashMap::new(),
-            &HashMap::new()
-        )
-        .is_some());
+        assert!(
+            remap_operation(
+                &AnyOperation::DetachBlock(DetachBlockOp {
+                    id: "00000000000000cc".try_into().unwrap(),
+                }),
+                &HashMap::new(),
+                &HashMap::new()
+            )
+            .is_some()
+        );
     }
 }

@@ -1,6 +1,6 @@
 //! HTTP client for the Kaggle REST API.
 
-use super::{dataset_scope, API_KEY_CFG, URL_CFG, USERNAME_CFG};
+use super::{API_KEY_CFG, URL_CFG, USERNAME_CFG, dataset_scope};
 use bundlebase_common::{BundlebaseError, ConfigProvider};
 
 /// HTTP client for the Kaggle API that bundles credentials and base URL.

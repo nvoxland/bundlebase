@@ -1,6 +1,6 @@
+use crate::bundle::Pack;
 use crate::bundle::operation::Operation;
 use crate::bundle::pack::JoinTypeOption;
-use crate::bundle::Pack;
 use crate::io::ObjectId;
 use crate::{Bundle, BundlebaseError};
 use datafusion::error::DataFusionError;

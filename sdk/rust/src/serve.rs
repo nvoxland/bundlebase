@@ -1,8 +1,8 @@
 use std::io::{BufRead, BufReader, Write};
 
 use crate::protocol::{
-    parse_location, parse_string_map, parse_string_slice, write_arrow_ipc, write_error,
-    write_response, JsonRpcRequest,
+    JsonRpcRequest, parse_location, parse_string_map, parse_string_slice, write_arrow_ipc,
+    write_error, write_response,
 };
 use crate::source::Connector;
 
@@ -372,9 +372,11 @@ mod tests {
 
         let (resp, _) = read_response(&output, 0);
         assert_eq!(resp["error"]["code"], -32000);
-        assert!(resp["error"]["message"]
-            .as_str()
-            .expect("message string")
-            .contains("discover exploded"));
+        assert!(
+            resp["error"]["message"]
+                .as_str()
+                .expect("message string")
+                .contains("discover exploded")
+        );
     }
 }

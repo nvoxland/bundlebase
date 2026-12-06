@@ -201,10 +201,11 @@ mod tests {
         assert_eq!(sig.name, "web_scrape");
         assert_eq!(sig.arg_specs.len(), 2);
         assert!(sig.arg_specs.iter().any(|s| s.name == "url" && s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "patterns" && !s.required));
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "patterns" && !s.required)
+        );
     }
 
     #[test]
@@ -225,10 +226,12 @@ mod tests {
             bundlebase_common::connector::validate_connector_args(&args, &sig)
         };
         assert!(result.is_err());
-        assert!(result
-            .expect_err("expected error")
-            .to_string()
-            .contains("requires a 'url' argument"));
+        assert!(
+            result
+                .expect_err("expected error")
+                .to_string()
+                .contains("requires a 'url' argument")
+        );
     }
 
     #[test]
@@ -239,10 +242,12 @@ mod tests {
 
         let result = func.validate_args(&args);
         assert!(result.is_err());
-        assert!(result
-            .expect_err("expected error")
-            .to_string()
-            .contains("Invalid URL"));
+        assert!(
+            result
+                .expect_err("expected error")
+                .to_string()
+                .contains("Invalid URL")
+        );
     }
 
     #[test]
@@ -253,10 +258,12 @@ mod tests {
 
         let result = func.validate_args(&args);
         assert!(result.is_err());
-        assert!(result
-            .expect_err("expected error")
-            .to_string()
-            .contains("must be http:// or https://"));
+        assert!(
+            result
+                .expect_err("expected error")
+                .to_string()
+                .contains("must be http:// or https://")
+        );
     }
 
     #[test]
@@ -368,18 +375,20 @@ mod tests {
     fn test_resolve_url_skips_mailto() {
         let func = WebScrapeConnector;
         let base_url = Url::parse("https://example.com/").expect("valid url");
-        assert!(func
-            .resolve_url("mailto:test@example.com", &base_url)
-            .is_none());
+        assert!(
+            func.resolve_url("mailto:test@example.com", &base_url)
+                .is_none()
+        );
     }
 
     #[test]
     fn test_resolve_url_skips_data() {
         let func = WebScrapeConnector;
         let base_url = Url::parse("https://example.com/").expect("valid url");
-        assert!(func
-            .resolve_url("data:text/plain,hello", &base_url)
-            .is_none());
+        assert!(
+            func.resolve_url("data:text/plain,hello", &base_url)
+                .is_none()
+        );
     }
 
     #[test]

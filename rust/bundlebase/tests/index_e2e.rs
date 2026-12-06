@@ -948,8 +948,8 @@ async fn test_prune_stale_indexed_blocks_after_detach() -> Result<(), Bundlebase
 /// After the fix every returned Company must contain "group" — no
 /// company without it should leak through.
 #[tokio::test]
-async fn test_search_no_block_ref_collision_across_indexed_blocks_entries(
-) -> Result<(), BundlebaseError> {
+async fn test_search_no_block_ref_collision_across_indexed_blocks_entries()
+-> Result<(), BundlebaseError> {
     init();
     common::enable_logging();
     let data_dir = random_memory_dir();
@@ -1334,7 +1334,9 @@ async fn test_search_tantivy_boolean_syntax() -> Result<(), BundlebaseError> {
             assert!(
                 company.contains("group") && city.contains("east"),
                 "Row {} should match 'group' in Company AND 'east' in City, got Company='{}', City='{}'",
-                i, companies.value(i), cities.value(i)
+                i,
+                companies.value(i),
+                cities.value(i)
             );
         }
     }
@@ -1394,7 +1396,9 @@ async fn test_search_with_additional_where() -> Result<(), BundlebaseError> {
             assert!(
                 company.contains("group") && city == "East Leonard",
                 "Row {} should match 'group' in Company AND City='East Leonard', got Company='{}', City='{}'",
-                i, companies.value(i), city
+                i,
+                companies.value(i),
+                city
             );
         }
     }

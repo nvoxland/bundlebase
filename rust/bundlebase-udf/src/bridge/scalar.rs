@@ -174,7 +174,9 @@ impl ScalarUDFImpl for ScalarFunction {
                     .collect();
                 Err(datafusion::common::DataFusionError::Plan(format!(
                     "No overload of function '{}' matches argument types {:?}. Available signatures: {}",
-                    self.name, arg_types, available.join("; ")
+                    self.name,
+                    arg_types,
+                    available.join("; ")
                 )))
             }
         }

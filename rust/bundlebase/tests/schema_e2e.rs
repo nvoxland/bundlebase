@@ -23,50 +23,62 @@ async fn test_schema_tracking_through_operations() -> Result<(), BundlebaseError
         .attach(test_datafile("userdata.parquet"), None)
         .await?;
     assert_eq!(13, bundle.schema().await?.fields().len());
-    assert!(bundle
-        .schema()
-        .await?
-        .fields()
-        .iter()
-        .any(|f| f.name() == "first_name"));
-    assert!(bundle
-        .schema()
-        .await?
-        .fields()
-        .iter()
-        .any(|f| f.name() == "title"));
+    assert!(
+        bundle
+            .schema()
+            .await?
+            .fields()
+            .iter()
+            .any(|f| f.name() == "first_name")
+    );
+    assert!(
+        bundle
+            .schema()
+            .await?
+            .fields()
+            .iter()
+            .any(|f| f.name() == "title")
+    );
 
     // After remove
     bundle.drop_column("title").await?;
     assert_eq!(12, bundle.schema().await?.fields().len());
-    assert!(!bundle
-        .schema()
-        .await?
-        .fields()
-        .iter()
-        .any(|f| f.name() == "title"));
-    assert!(bundle
-        .schema()
-        .await?
-        .fields()
-        .iter()
-        .any(|f| f.name() == "first_name"));
+    assert!(
+        !bundle
+            .schema()
+            .await?
+            .fields()
+            .iter()
+            .any(|f| f.name() == "title")
+    );
+    assert!(
+        bundle
+            .schema()
+            .await?
+            .fields()
+            .iter()
+            .any(|f| f.name() == "first_name")
+    );
 
     // After rename
     bundle.rename_column("first_name", "given_name").await?;
     assert_eq!(12, bundle.schema().await?.fields().len());
-    assert!(!bundle
-        .schema()
-        .await?
-        .fields()
-        .iter()
-        .any(|f| f.name() == "first_name"));
-    assert!(bundle
-        .schema()
-        .await?
-        .fields()
-        .iter()
-        .any(|f| f.name() == "given_name"));
+    assert!(
+        !bundle
+            .schema()
+            .await?
+            .fields()
+            .iter()
+            .any(|f| f.name() == "first_name")
+    );
+    assert!(
+        bundle
+            .schema()
+            .await?
+            .fields()
+            .iter()
+            .any(|f| f.name() == "given_name")
+    );
 
     Ok(())
 }
@@ -147,18 +159,22 @@ async fn test_rename_with_unicode() -> Result<(), BundlebaseError> {
     // Rename to unicode column name
     bundle.rename_column("first_name", "名前").await?;
 
-    assert!(bundle
-        .schema()
-        .await?
-        .fields()
-        .iter()
-        .any(|f| f.name() == "名前"));
-    assert!(!bundle
-        .schema()
-        .await?
-        .fields()
-        .iter()
-        .any(|f| f.name() == "first_name"));
+    assert!(
+        bundle
+            .schema()
+            .await?
+            .fields()
+            .iter()
+            .any(|f| f.name() == "名前")
+    );
+    assert!(
+        !bundle
+            .schema()
+            .await?
+            .fields()
+            .iter()
+            .any(|f| f.name() == "first_name")
+    );
 
     // Verify in DataFrame
     let df = bundle.dataframe().await?;
@@ -179,12 +195,14 @@ async fn test_column_with_special_characters() -> Result<(), BundlebaseError> {
         .rename_column("first_name", "user.first-name@2024")
         .await?;
 
-    assert!(bundle
-        .schema()
-        .await?
-        .fields()
-        .iter()
-        .any(|f| f.name() == "user.first-name@2024"));
+    assert!(
+        bundle
+            .schema()
+            .await?
+            .fields()
+            .iter()
+            .any(|f| f.name() == "user.first-name@2024")
+    );
 
     Ok(())
 }

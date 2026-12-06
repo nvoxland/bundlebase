@@ -1,9 +1,9 @@
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::check_text_ordering_comparison_named;
-use crate::bundle::operation::parameter_value::ParameterValue;
 use crate::bundle::operation::Operation;
+use crate::bundle::operation::parameter_value::ParameterValue;
 use crate::catalog::BundleViewTable;
-use crate::metrics::{start_span, OperationCategory, OperationOutcome, OperationTimer};
+use crate::metrics::{OperationCategory, OperationOutcome, OperationTimer, start_span};
 use crate::{Bundle, BundlebaseError};
 use datafusion::common::DataFusionError;
 use datafusion::dataframe::DataFrame;

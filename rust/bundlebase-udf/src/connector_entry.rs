@@ -4,10 +4,10 @@
 //! and represents a single connector entrypoint binding for a name+platform pair.
 //! `resolve_connector` picks the best entry for the current platform at runtime.
 
+use bundlebase_common::BundlebaseError;
 use bundlebase_common::namespaced_name::NamespacedName;
 use bundlebase_common::object_id::ObjectId;
 use bundlebase_common::platform::Platform;
-use bundlebase_common::BundlebaseError;
 
 use crate::runtime::UdfRuntime;
 
@@ -122,10 +122,12 @@ mod tests {
 
         let result = resolve_connector(&entries, "test.source");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("No connector entrypoint matches"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No connector entrypoint matches")
+        );
     }
 
     #[test]
@@ -173,20 +175,24 @@ mod tests {
     fn test_parse_connector_name_no_dot() {
         let result = parse_connector_name("weather");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("must be in format 'namespace.name'"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("must be in format 'namespace.name'")
+        );
     }
 
     #[test]
     fn test_parse_connector_name_multi_level_rejected() {
         let result = parse_connector_name("acme.datasources.weather");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Multi-level namespaces"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Multi-level namespaces")
+        );
     }
 
     #[test]

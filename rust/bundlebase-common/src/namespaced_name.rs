@@ -231,10 +231,12 @@ mod tests {
     fn test_parse_dotted_name_rejects_multi_level() {
         let result = parse_dotted_name("a.b.c", "Connector");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Multi-level namespaces are not supported"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Multi-level namespaces are not supported")
+        );
     }
 
     #[test]

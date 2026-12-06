@@ -18,11 +18,11 @@ mod data_generator;
 mod throttled_store;
 
 use bench_helpers::{create_benchmark_bundle, create_local_benchmark_bundle, create_runtime};
-use bundlebase::bundle::BundleFacade;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::BundleFacade;
 use bundlebase_command::{BundleBuilderExt, BundleFacadeCommandExt};
-use criterion::{criterion_group, BenchmarkId, Criterion, Throughput};
-use data_generator::{SCALE_10K, SCALE_1K};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group};
+use data_generator::{SCALE_1K, SCALE_10K};
 use futures::StreamExt;
 use std::sync::Arc;
 
@@ -344,7 +344,9 @@ fn bench_python_scalar(c: &mut Criterion) {
 
 fn bench_go_scalar(c: &mut Criterion) {
     if !go_available() {
-        eprintln!("SKIP: Go function binary not built. Run: cd benches/bench_functions && go build -o double_val_go double_val.go");
+        eprintln!(
+            "SKIP: Go function binary not built. Run: cd benches/bench_functions && go build -o double_val_go double_val.go"
+        );
         return;
     }
     let rt = create_runtime();
@@ -406,7 +408,9 @@ fn bench_go_scalar(c: &mut Criterion) {
 
 fn bench_java_scalar(c: &mut Criterion) {
     if !java_available() {
-        eprintln!("SKIP: Java function not available. Build: cd sdk/java && mvn package -q && compile DoubleVal.java");
+        eprintln!(
+            "SKIP: Java function not available. Build: cd sdk/java && mvn package -q && compile DoubleVal.java"
+        );
         return;
     }
     let java_from = format!("ipc::{}", java_function_path());

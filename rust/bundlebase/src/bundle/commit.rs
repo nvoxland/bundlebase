@@ -2,11 +2,11 @@ use arrow::array::{Int32Array, RecordBatch, StringArray};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
 use std::sync::Arc;
 
-use crate::bundle::operation::{AnyOperation, BundleChange};
-use crate::bundle::INIT_FILENAME;
-use crate::io::{FileInfo, IOReadDir};
 use crate::BundlebaseError;
-use bundlebase_common::command_response::{single_batch_stream, CommandResponse, OutputShape};
+use crate::bundle::INIT_FILENAME;
+use crate::bundle::operation::{AnyOperation, BundleChange};
+use crate::io::{FileInfo, IOReadDir};
+use bundlebase_common::command_response::{CommandResponse, OutputShape, single_batch_stream};
 use bundlebase_common::impl_dyn_command_response;
 use datafusion::execution::SendableRecordBatchStream;
 use serde::{Deserialize, Serialize};

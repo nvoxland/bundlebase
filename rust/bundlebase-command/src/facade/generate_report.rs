@@ -3,8 +3,8 @@ use crate::response::OutputShape;
 use crate::{BundleFacadeCommand, CommandParsing, Rule};
 use arrow::array::{BinaryArray, RecordBatch, StringArray};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
-use bundlebase::bundle::BundleFacade;
 use bundlebase::Bundle;
+use bundlebase::bundle::BundleFacade;
 use bundlebase_common::BundlebaseError;
 use bundlebase_report::BundleResolver;
 use datafusion::catalog::TableProvider;
@@ -189,8 +189,8 @@ impl BundleFacadeCommand for GenerateReportCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_generate_report() {

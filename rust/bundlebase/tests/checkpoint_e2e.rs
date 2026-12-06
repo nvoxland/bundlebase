@@ -6,10 +6,10 @@ use bundlebase::bundle_config::{PassedBundleConfig, Scope};
 use bundlebase::test_utils::{random_memory_dir, test_datafile};
 use bundlebase::{Bundle, BundleBuilder, BundleConfig, BundleFacade};
 use bundlebase_command::BundleBuilderExt;
+use bundlebase_common::BundlebaseError;
 use bundlebase_common::checkpoint_config::{ENABLED_CFG, EVERY_CFG, GRACE_CFG, MAX_AGE_CFG};
 use bundlebase_common::file_info::FileInfo;
-use bundlebase_common::BundlebaseError;
-use bundlebase_io::{read_yaml, IOReadWriteDir};
+use bundlebase_io::{IOReadWriteDir, read_yaml};
 use bytes::Bytes;
 use futures::StreamExt;
 use std::sync::Arc;
@@ -17,8 +17,8 @@ use std::sync::Arc;
 mod common;
 
 #[tokio::test]
-async fn automatic_maintenance_failure_does_not_fail_a_durable_commit(
-) -> Result<(), BundlebaseError> {
+async fn automatic_maintenance_failure_does_not_fail_a_durable_commit()
+-> Result<(), BundlebaseError> {
     let (_temp, dir) = storage(false).await?;
     let builder = BundleBuilder::create(
         dir.url().as_str(),
@@ -49,7 +49,7 @@ async fn automatic_maintenance_failure_does_not_fail_a_durable_commit(
 async fn maintenance_commands_preserve_pending_changes(
     #[case] local: bool,
 ) -> Result<(), BundlebaseError> {
-    use bundlebase_command::{parser::parse_command, BundleFacadeCommandExt};
+    use bundlebase_command::{BundleFacadeCommandExt, parser::parse_command};
 
     let (_temp, dir) = storage(local).await?;
     let builder = BundleBuilder::create(dir.url().as_str(), Some(config(&[])?)).await?;
@@ -254,12 +254,14 @@ async fn valid_checkpoint_avoids_reading_covered_manifests(
         .await?;
     let cached = Bundle::open(dir.url().as_str(), Some(config(&[])?)).await?;
     assert_eq!(cached.num_rows().await?, 1000);
-    assert!(Bundle::open(
-        dir.url().as_str(),
-        Some(config(&[(ENABLED_CFG.key, "false")])?)
-    )
-    .await
-    .is_err());
+    assert!(
+        Bundle::open(
+            dir.url().as_str(),
+            Some(config(&[(ENABLED_CFG.key, "false")])?)
+        )
+        .await
+        .is_err()
+    );
     Ok(())
 }
 
@@ -773,8 +775,8 @@ async fn cached_format_bounds_equal_full_replay_without_covered_reads(
     #[case] local: bool,
     #[case] minimum: bool,
 ) -> Result<(), BundlebaseError> {
-    use bundlebase::bundle::operation::{SetMaxVersionOp, SetMinVersionOp};
     use bundlebase::AnyOperation;
+    use bundlebase::bundle::operation::{SetMaxVersionOp, SetMinVersionOp};
 
     let (_temp, dir) = storage(local).await?;
     let builder = BundleBuilder::create(dir.url().as_str(), Some(config(&[])?)).await?;

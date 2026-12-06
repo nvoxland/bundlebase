@@ -224,7 +224,9 @@ impl SyncSubprocessHandle {
             .map_err(|e| format!("Failed to read handshake response: {}", e))?;
 
         if bytes_read == 0 {
-            log::warn!("IPC function process closed stdout during handshake, proceeding without version check");
+            log::warn!(
+                "IPC function process closed stdout during handshake, proceeding without version check"
+            );
             return Ok(());
         }
 
@@ -239,7 +241,9 @@ impl SyncSubprocessHandle {
 
         if let Some(err) = response.error {
             if err.code == -32601 {
-                log::warn!("IPC function subprocess does not support handshake (method_not_found), proceeding without version check");
+                log::warn!(
+                    "IPC function subprocess does not support handshake (method_not_found), proceeding without version check"
+                );
             } else {
                 log::warn!(
                     "IPC function subprocess handshake returned error (code {}): {}",
@@ -250,13 +254,13 @@ impl SyncSubprocessHandle {
             return Ok(());
         }
 
-        if let Some(result) = response.result {
-            if let Some(version) = result.get("protocol_version").and_then(|v| v.as_str()) {
-                log::info!(
-                    "IPC function subprocess handshake successful, protocol_version={}",
-                    version
-                );
-            }
+        if let Some(result) = response.result
+            && let Some(version) = result.get("protocol_version").and_then(|v| v.as_str())
+        {
+            log::info!(
+                "IPC function subprocess handshake successful, protocol_version={}",
+                version
+            );
         }
 
         Ok(())
@@ -903,16 +907,16 @@ fn assemble_scalar_result(
         ))
     })?;
 
-    if let Some(expected) = expected_rows {
-        if result.len() != expected {
-            return Err(format!(
-                "IPC function '{}' returned {} rows but {} were expected",
-                function_name,
-                result.len(),
-                expected
-            )
-            .into());
-        }
+    if let Some(expected) = expected_rows
+        && result.len() != expected
+    {
+        return Err(format!(
+            "IPC function '{}' returned {} rows but {} were expected",
+            function_name,
+            result.len(),
+            expected
+        )
+        .into());
     }
 
     Ok(result)

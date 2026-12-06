@@ -2,8 +2,8 @@
 
 use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::RenameFunctionOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::RenameFunctionOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to rename a function.
@@ -79,9 +79,9 @@ impl BundleBuilderCommand for RenameFunctionCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_rename_function() {

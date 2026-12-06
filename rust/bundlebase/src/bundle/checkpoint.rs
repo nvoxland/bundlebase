@@ -1,11 +1,11 @@
 //! Optional, self-validating caches of a manifest prefix. Original commits remain authoritative.
 use super::checkpoint_edits::{self, Replacement};
-use super::commit::{manifest_version, BundleCommit};
+use super::commit::{BundleCommit, manifest_version};
 use super::init::InitCommit;
 use super::operation::AnyOperation;
-use super::{resolve_attach_sidecars, Bundle, BundleBuilder, BundleSchema, META_DIR};
-use crate::io::{read_yaml, IOReadWriteDir};
+use super::{Bundle, BundleBuilder, BundleSchema, META_DIR, resolve_attach_sidecars};
 use crate::BundlebaseError;
+use crate::io::{IOReadWriteDir, read_yaml};
 use bundlebase_common::checkpoint_config::CheckpointConfig;
 use bundlebase_common::file_info::FileInfo;
 use chrono::{DateTime, Utc};
@@ -614,10 +614,10 @@ async fn prune(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::BundleFacade;
     use crate::bundle::operation::SetNameOp;
     use crate::bundle_config::{PassedBundleConfig, Scope};
     use crate::test_utils::random_memory_dir;
-    use crate::BundleFacade;
     use bundlebase_common::checkpoint_config::{EVERY_CFG, GRACE_CFG};
 
     async fn commit_name(builder: &BundleBuilder, name: &str) -> Result<(), BundlebaseError> {
@@ -662,8 +662,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn ineligible_maintenance_does_not_read_parent_after_previous_checkpoint(
-    ) -> Result<(), BundlebaseError> {
+    async fn ineligible_maintenance_does_not_read_parent_after_previous_checkpoint()
+    -> Result<(), BundlebaseError> {
         let parent_dir = random_memory_dir();
         let child_dir = random_memory_dir();
         let mut config = PassedBundleConfig::new();

@@ -76,9 +76,11 @@ mod tests {
             serde_json::to_value(&set).expect("serialize set")["value"],
             Value::Null
         );
-        assert!(serde_json::to_value(&remove)
-            .expect("serialize remove")
-            .get("value")
-            .is_none());
+        assert!(
+            serde_json::to_value(&remove)
+                .expect("serialize remove")
+                .get("value")
+                .is_none()
+        );
     }
 }

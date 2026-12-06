@@ -1,6 +1,6 @@
+use crate::DataContext;
 use crate::attach_format::AttachFormat;
 use crate::plugin::{CsvPlugin, JsonlPlugin, ParquetPlugin, ReaderPlugin, TsvPlugin};
-use crate::DataContext;
 use crate::{BlockId, DataReader};
 use arrow_schema::SchemaRef;
 use bundlebase_common::BundlebaseError;
@@ -92,10 +92,9 @@ impl DataReaderFactory {
                     read_options,
                 )
                 .await?
+                && reader.format() == *format
             {
-                if reader.format() == *format {
-                    return Ok(reader);
-                }
+                return Ok(reader);
             }
         }
         Err(DataFusionError::NotImplemented(format!(

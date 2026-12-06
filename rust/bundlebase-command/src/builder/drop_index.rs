@@ -1,11 +1,11 @@
 //! DropIndex command implementation.
 
-use crate::parser::{extract_identifier, quote_identifier};
 use crate::BundleBuilderCommand;
+use crate::parser::{extract_identifier, quote_identifier};
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::DropIndexOp;
 use bundlebase::BundleBuilder;
 use bundlebase::BundleFacade;
+use bundlebase::bundle::operation::DropIndexOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to drop an index by name or column.
@@ -99,9 +99,9 @@ impl BundleBuilderCommand for DropIndexCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_drop_index() {

@@ -23,7 +23,7 @@ pub mod text_column_index;
 pub(crate) mod test_utils;
 
 pub use btree_index::{BTreeIndex, IndexedValue};
-pub use external_sort::{ExternalSortConfig, ExternalSortWriter, DEFAULT_MEMORY_LIMIT_BYTES};
+pub use external_sort::{DEFAULT_MEMORY_LIMIT_BYTES, ExternalSortConfig, ExternalSortWriter};
 pub use filter_analyzer::{FilterAnalyzer, IndexPredicate, IndexableFilter};
 pub use index_cache::GLOBAL_INDEX_CACHE;
 pub use index_definition::{
@@ -33,6 +33,6 @@ pub use index_selector::IndexSelector;
 pub use index_trait::Index;
 pub use temp_dir::TempDirManager;
 pub use text_column_index::{
-    build_unified_index, search_in_unified, search_unified, search_unified_cached,
-    unified_index_cached, TextIndex, TextIndexBuilder, UnifiedIndex, UnifiedSearchHit,
+    TextIndex, TextIndexBuilder, UnifiedIndex, UnifiedSearchHit, build_unified_index,
+    search_in_unified, search_unified, search_unified_cached, unified_index_cached,
 };

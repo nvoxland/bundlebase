@@ -1,7 +1,7 @@
-use crate::bundle::operation::Operation;
-use crate::bundle::Bundle;
-use crate::io::ObjectId;
 use crate::BundlebaseError;
+use crate::bundle::Bundle;
+use crate::bundle::operation::Operation;
+use crate::io::ObjectId;
 use datafusion::error::DataFusionError;
 use serde::{Deserialize, Serialize};
 

@@ -266,10 +266,10 @@ fn render_line(chart: &ChartBlock, data: &BoundedQueryResult) -> Result<String, 
     }
 
     // Fill
-    if let Some(v) = get_yaml_bool(opts, "fill") {
-        if v {
-            add_params.push("      fill: true".to_string());
-        }
+    if let Some(v) = get_yaml_bool(opts, "fill")
+        && v
+    {
+        add_params.push("      fill: true".to_string());
     }
 
     // Markers
@@ -516,11 +516,9 @@ fn render_error_bar(
         err_params.push(format!("({}, {})", x, y));
         err_params.push(format!("y-error: {}", y_err));
 
-        if has_x_error {
-            if let Some(val) = row.get(3) {
-                let x_err = json_number_or_zero(val);
-                err_params.push(format!("x-error: {}", x_err));
-            }
+        if has_x_error && let Some(val) = row.get(3) {
+            let x_err = json_number_or_zero(val);
+            err_params.push(format!("x-error: {}", x_err));
         }
 
         add_calls.push(format!("    plot.add-errorbar({})", err_params.join(", ")));
@@ -528,7 +526,9 @@ fn render_error_bar(
 
     let body = format!(
         "    plot.add(\n      {},\n      style: (stroke: rgb(\"{}\") + 1.5pt),\n      mark: \"o\",\n      mark-size: 0.15\n    )\n{}",
-        points, color, add_calls.join("\n")
+        points,
+        color,
+        add_calls.join("\n")
     );
 
     lines.push(format!(
@@ -761,11 +761,7 @@ fn get_yaml_str_array(opts: &serde_yaml_ng::Value, key: &str) -> Option<Vec<Stri
                     _ => None,
                 })
                 .collect();
-            if items.is_empty() {
-                None
-            } else {
-                Some(items)
-            }
+            if items.is_empty() { None } else { Some(items) }
         }
         _ => None,
     })

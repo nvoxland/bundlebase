@@ -8,14 +8,14 @@
 //! Mirrors the existing `col_<id>` invariant for columns.
 
 use arrow::datatypes::DataType;
-use bundlebase::bundle::function_entry::{internal_function_name, FunctionEntry, FunctionKind};
 use bundlebase::bundle::BundleFacade;
 use bundlebase::bundle::UdfRuntime;
+use bundlebase::bundle::function_entry::{FunctionEntry, FunctionKind, internal_function_name};
 use bundlebase::test_utils::random_memory_url;
+use bundlebase_common::BundlebaseError;
 use bundlebase_common::namespaced_name::NamespacedName;
 use bundlebase_common::object_id::ObjectId;
 use bundlebase_common::platform::Platform;
-use bundlebase_common::BundlebaseError;
 use datafusion::execution::FunctionRegistry as DfFunctionRegistry;
 
 mod common;

@@ -1,11 +1,11 @@
 //! RenameColumn command implementation.
 
-use crate::parser::{extract_identifier, quote_identifier};
 use crate::BundleBuilderCommand;
+use crate::parser::{extract_identifier, quote_identifier};
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::RenameColumnOp;
-use bundlebase::bundle::BundleFacade;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::BundleFacade;
+use bundlebase::bundle::operation::RenameColumnOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to rename a column.
@@ -87,9 +87,9 @@ impl BundleBuilderCommand for RenameColumnCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_rename_column() {

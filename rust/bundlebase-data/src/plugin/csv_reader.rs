@@ -1,27 +1,27 @@
+use crate::DataContext;
 use crate::attach_format::AttachFormat;
 use crate::layout_cache::load_layout_cached;
-use crate::page_map::{resolve_row_numbers_to_byte_offsets, PageMap};
-use crate::plugin::file_reader::{FileFormatConfig, FilePlugin, FileReader};
+use crate::page_map::{PageMap, resolve_row_numbers_to_byte_offsets};
 use crate::plugin::ReaderPlugin;
-use crate::DataContext;
+use crate::plugin::file_reader::{FileFormatConfig, FilePlugin, FileReader};
 use crate::{BlockId, DataReader, LineOrientedFormat, PageMapDataSource, RowId};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
 use async_trait::async_trait;
 use bundlebase_common::BundlebaseError;
-use bundlebase_io::plugin::object_store::ObjectStoreFile;
 use bundlebase_io::IOReadWriteDir;
+use bundlebase_io::plugin::object_store::ObjectStoreFile;
 use bytes::Buf;
 use datafusion::common::config::CsvOptions;
 use datafusion::common::{DataFusionError, Statistics};
-use datafusion::datasource::file_format::csv::CsvFormat;
 use datafusion::datasource::file_format::FileFormat;
+use datafusion::datasource::file_format::csv::CsvFormat;
 use datafusion::datasource::physical_plan::{CsvSource, FileSource};
 use datafusion::datasource::source::DataSource;
 use datafusion::logical_expr::Expr;
 use futures::stream::StreamExt;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use url::Url;
 
 /// Configuration for CSV format.
@@ -601,35 +601,31 @@ impl DataReader for CsvReader {
 
             // Monotonic early-stop: for strictly increasing columns with an upper bound,
             // once page_min >= upper_bound all subsequent pages are also out of range.
-            if is_increasing {
-                if let Some(upper) = extract_upper_bound(&filter.predicate) {
-                    let mut past_range = false;
-                    for (page_idx, page_stat) in col_stats.page_stats.iter().enumerate() {
-                        if past_range {
-                            include[page_idx] = false;
-                        } else if let Some(ref pmin) = page_stat.min {
-                            if is_value_above_bound(&upper, pmin) {
-                                include[page_idx] = false;
-                                past_range = true;
-                            }
-                        }
+            if is_increasing && let Some(upper) = extract_upper_bound(&filter.predicate) {
+                let mut past_range = false;
+                for (page_idx, page_stat) in col_stats.page_stats.iter().enumerate() {
+                    if past_range {
+                        include[page_idx] = false;
+                    } else if let Some(ref pmin) = page_stat.min
+                        && is_value_above_bound(&upper, pmin)
+                    {
+                        include[page_idx] = false;
+                        past_range = true;
                     }
                 }
             }
             // For strictly decreasing columns with a lower bound, once page_max <= lower_bound
             // all subsequent pages are also out of range.
-            if is_decreasing {
-                if let Some(lower) = extract_lower_bound(&filter.predicate) {
-                    let mut past_range = false;
-                    for (page_idx, page_stat) in col_stats.page_stats.iter().enumerate() {
-                        if past_range {
-                            include[page_idx] = false;
-                        } else if let Some(ref pmax) = page_stat.max {
-                            if is_value_below_bound(&lower, pmax) {
-                                include[page_idx] = false;
-                                past_range = true;
-                            }
-                        }
+            if is_decreasing && let Some(lower) = extract_lower_bound(&filter.predicate) {
+                let mut past_range = false;
+                for (page_idx, page_stat) in col_stats.page_stats.iter().enumerate() {
+                    if past_range {
+                        include[page_idx] = false;
+                    } else if let Some(ref pmax) = page_stat.max
+                        && is_value_below_bound(&lower, pmax)
+                    {
+                        include[page_idx] = false;
+                        past_range = true;
                     }
                 }
             }
@@ -646,7 +642,7 @@ impl DataReader for CsvReader {
         let included: Vec<usize> = include
             .iter()
             .enumerate()
-            .filter(|(_, &inc)| inc)
+            .filter(|&(_, &inc)| inc)
             .map(|(i, _)| i)
             .collect();
 
@@ -758,7 +754,7 @@ mod tests {
     use super::*;
     use crate::plugin::ReaderPlugin;
     use crate::test_utils::{test_context, test_datafile};
-    use arrow::array::{downcast_array, Array, StringArray};
+    use arrow::array::{Array, StringArray, downcast_array};
     use datafusion::common::stats::Precision;
     use futures::stream::StreamExt;
 
@@ -1422,8 +1418,8 @@ mod tests {
     /// rows, so index reads must fall back to a full scan (filters are Inexact
     /// pushdown and re-applied above the scan).
     #[tokio::test]
-    async fn test_newlines_in_values_index_read_falls_back_to_full_scan(
-    ) -> Result<(), BundlebaseError> {
+    async fn test_newlines_in_values_index_read_falls_back_to_full_scan()
+    -> Result<(), BundlebaseError> {
         let plugin = CsvPlugin::default();
         let mut options = HashMap::new();
         options.insert("newlines_in_values".to_string(), "true".to_string());
@@ -1513,9 +1509,9 @@ mod tests {
     /// full-scan path does, instead of reading the changed file's bytes.
     #[tokio::test]
     async fn test_index_read_validates_file_version() -> Result<(), BundlebaseError> {
+        use bundlebase_io::IOReadFile;
         use bundlebase_io::file::IOReadWriteFile;
         use bundlebase_io::plugin::object_store::ObjectStoreFile;
-        use bundlebase_io::IOReadFile;
 
         let url = Url::parse("memory:///test_csv_version/data.csv")?;
         let file = ObjectStoreFile::from_url(&url, crate::test_utils::test_config())?;
@@ -1652,7 +1648,9 @@ mod tests {
         let column_names: Vec<_> = schema.fields().iter().map(|f| f.name().as_str()).collect();
         assert_eq!(
             column_names,
-            vec!["show_num", "air_date", "round", "category", "value", "question", "answer"],
+            vec![
+                "show_num", "air_date", "round", "category", "value", "question", "answer"
+            ],
         );
 
         Ok(())

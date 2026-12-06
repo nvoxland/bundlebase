@@ -1,7 +1,7 @@
 use bundlebase::bundle::{BundleFacade, INIT_FILENAME, META_DIR};
 use bundlebase::test_utils::{random_memory_dir, random_memory_url, test_datafile};
-use bundlebase::{op_field, AnyOperation, BundleConfig};
-use bundlebase::{test_utils, Bundle};
+use bundlebase::{AnyOperation, BundleConfig, op_field};
+use bundlebase::{Bundle, test_utils};
 use bundlebase_command::BundleBuilderExt;
 use bundlebase_common::{BundlebaseError, ConfigProvider};
 use bundlebase_io::{readable_file_from_path, readable_file_from_url};
@@ -706,8 +706,8 @@ async fn test_text_ordering_comparison_fails_with_cast_hint() -> Result<(), Bund
 /// number would silently compare lexicographically on every later query.
 /// It must fail when recorded, naming the user-visible column.
 #[tokio::test]
-async fn test_text_ordering_comparison_rejected_in_filter_and_add_column(
-) -> Result<(), BundlebaseError> {
+async fn test_text_ordering_comparison_rejected_in_filter_and_add_column()
+-> Result<(), BundlebaseError> {
     init();
     let data_dir = random_memory_dir();
     let bundle = bundlebase::BundleBuilder::create(data_dir.url().as_str(), None).await?;

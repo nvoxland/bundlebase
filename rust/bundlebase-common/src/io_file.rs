@@ -1,11 +1,11 @@
 //! File IO traits for reading and writing files.
 
-use crate::progress::ProgressScope;
 use crate::BundlebaseError;
+use crate::progress::ProgressScope;
 use async_trait::async_trait;
 use bytes::Bytes;
-use futures::stream::BoxStream;
 use futures::StreamExt;
+use futures::stream::BoxStream;
 use std::fmt::Debug;
 use url::Url;
 use xxhash_rust::xxh3::Xxh3;

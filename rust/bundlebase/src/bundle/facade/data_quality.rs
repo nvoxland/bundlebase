@@ -1,8 +1,8 @@
 //! Single-scan data-quality profiling behind [`BundleFacade::data_quality`].
 
 use super::BundleFacade;
-use crate::bundle::bundle_schema::BundleSchema;
 use crate::BundlebaseError;
+use crate::bundle::bundle_schema::BundleSchema;
 use arrow::datatypes::DataType;
 use arrow_schema::Schema;
 use futures::StreamExt;

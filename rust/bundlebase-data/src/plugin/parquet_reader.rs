@@ -1,19 +1,19 @@
-use crate::plugin::file_reader::{FileFormatConfig, FilePlugin, FileReader};
-use crate::plugin::ReaderPlugin;
 use crate::DataContext;
+use crate::plugin::ReaderPlugin;
+use crate::plugin::file_reader::{FileFormatConfig, FilePlugin, FileReader};
 use crate::{BlockId, DataReader, ObjectIdAlias, RowId, RowIdBatch, SendableRowIdBatchStream};
 use arrow::datatypes::{DataType, SchemaRef};
 use async_trait::async_trait;
 use bundlebase_common::BundlebaseError;
-use bundlebase_io::plugin::object_store::ObjectStoreFile;
 use bundlebase_io::IOReadWriteDir;
+use bundlebase_io::plugin::object_store::ObjectStoreFile;
 use datafusion::common::stats::Precision;
 use datafusion::common::{DataFusionError, Statistics};
-use datafusion::datasource::file_format::parquet::ParquetFormat;
 use datafusion::datasource::file_format::FileFormat;
+use datafusion::datasource::file_format::parquet::ParquetFormat;
 use datafusion::datasource::listing::PartitionedFile;
 use datafusion::datasource::physical_plan::{
-    parquet::CachedParquetFileReaderFactory, FileSource, ParquetFileReaderFactory, ParquetSource,
+    FileSource, ParquetFileReaderFactory, ParquetSource, parquet::CachedParquetFileReaderFactory,
 };
 use datafusion::datasource::source::DataSource;
 use datafusion::execution::cache::cache_manager::FileMetadataCache;
@@ -528,7 +528,7 @@ impl futures::stream::Stream for RowIdStreamWrapper {
                         None => {
                             return Poll::Ready(Some(Err(
                                 "Row count exceeds u32::MAX (~4 billion rows)".into(),
-                            )))
+                            )));
                         }
                     };
                 }
@@ -630,7 +630,7 @@ fn parquet_stats_to_stat_values(
 mod tests {
     use super::*;
     use crate::test_utils::{test_context, test_datafile};
-    use arrow::array::{downcast_array, StringViewArray};
+    use arrow::array::{StringViewArray, downcast_array};
     use futures::stream::StreamExt;
 
     #[tokio::test]

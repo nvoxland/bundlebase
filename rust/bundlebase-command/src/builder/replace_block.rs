@@ -1,10 +1,10 @@
 //! ReplaceBlock command implementation.
 
-use crate::parser::{escape_string, extract_string_content};
 use crate::BundleBuilderCommand;
+use crate::parser::{escape_string, extract_string_content};
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::ReplaceBlockOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::ReplaceBlockOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to replace a block's location in the bundle.
@@ -92,9 +92,9 @@ impl BundleBuilderCommand for ReplaceBlockCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_replace() {

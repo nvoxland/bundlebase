@@ -2,8 +2,8 @@
 //!
 //! `SHOW COUNT` returns the number of rows in the bundle.
 
-use crate::response::OutputShape;
 use crate::CommandResponse;
+use crate::response::OutputShape;
 use crate::{BundleFacadeCommand, CommandParsing, Rule};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
 use bundlebase::BundleFacade;
@@ -57,8 +57,8 @@ impl BundleFacadeCommand for ShowCountCommand {
 
 #[cfg(test)]
 mod tests {
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_show_count() {

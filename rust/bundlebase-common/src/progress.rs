@@ -74,8 +74,8 @@ mod mock;
 pub use logging::LoggingTracker;
 pub use registry::{get_tracker, run_with_tracker, set_tracker, with_tracker};
 
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Unique identifier for a progress operation.
 ///

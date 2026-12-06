@@ -186,7 +186,9 @@ impl SubprocessHandle {
             .map_err(|e| format!("Failed to read handshake response: {}", e))?;
 
         if bytes_read == 0 {
-            log::warn!("IPC source process closed stdout during handshake, proceeding without version check");
+            log::warn!(
+                "IPC source process closed stdout during handshake, proceeding without version check"
+            );
             return Ok(());
         }
 
@@ -201,7 +203,9 @@ impl SubprocessHandle {
 
         if let Some(err) = response.error {
             if err.code == -32601 {
-                log::warn!("IPC source subprocess does not support handshake (method_not_found), proceeding without version check");
+                log::warn!(
+                    "IPC source subprocess does not support handshake (method_not_found), proceeding without version check"
+                );
             } else {
                 log::warn!(
                     "IPC source subprocess handshake returned error (code {}): {}",
@@ -212,13 +216,13 @@ impl SubprocessHandle {
             return Ok(());
         }
 
-        if let Some(result) = response.result {
-            if let Some(version) = result.get("protocol_version").and_then(|v| v.as_str()) {
-                log::info!(
-                    "IPC source subprocess handshake successful, protocol_version={}",
-                    version
-                );
-            }
+        if let Some(result) = response.result
+            && let Some(version) = result.get("protocol_version").and_then(|v| v.as_str())
+        {
+            log::info!(
+                "IPC source subprocess handshake successful, protocol_version={}",
+                version
+            );
         }
 
         Ok(())
@@ -662,9 +666,10 @@ mod tests {
         let result = func.discover(&args, &HashSet::new(), &config).await;
         assert!(result.is_err());
         let err = result.expect_err("should fail");
-        assert!(err
-            .to_string()
-            .contains("External code execution is disabled"));
+        assert!(
+            err.to_string()
+                .contains("External code execution is disabled")
+        );
     }
 
     #[tokio::test]
@@ -683,9 +688,10 @@ mod tests {
 
         let result = func.data(&location, &args, &config).await;
         let err = result.err().expect("should fail");
-        assert!(err
-            .to_string()
-            .contains("External code execution is disabled"));
+        assert!(
+            err.to_string()
+                .contains("External code execution is disabled")
+        );
     }
 
     // --- Integration tests with mock subprocess ---

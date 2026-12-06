@@ -9,10 +9,10 @@
 //! The pool covers query execution only. Caches (block, layout, index) are
 //! outside it; the block cache has its own budget.
 
+use crate::BundlebaseError;
 use crate::bundle::block_cache::GLOBAL_BLOCK_CACHE;
 use crate::bundle_config::Scope;
 use crate::bundle_config::{BundleConfig, ConfigSource};
-use crate::BundlebaseError;
 use bundlebase_common::config::ConfigKey;
 use bundlebase_common::system_config::{BLOCK_CACHE_SIZE_CFG, MAX_MEMORY_CFG};
 use datafusion::error::{DataFusionError, Result};

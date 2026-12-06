@@ -713,10 +713,10 @@ async fn test_fabricated_token_rejected() {
 /// vanilla PyArrow client. Verify a header-only handshake now succeeds.
 #[tokio::test]
 async fn test_handshake_succeeds_without_request_body() {
-    use arrow_flight::flight_service_client::FlightServiceClient;
     use arrow_flight::HandshakeRequest;
-    use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
+    use arrow_flight::flight_service_client::FlightServiceClient;
     use base64::Engine;
+    use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
     use tonic::Request;
 
     // The harness's `FlightTestServer` doesn't expose its raw channel,

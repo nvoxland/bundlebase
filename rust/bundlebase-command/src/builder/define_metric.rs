@@ -1,10 +1,10 @@
 //! DefineMetric command implementation.
 
-use crate::parser::{extract_identifier, extract_string_content, quote_identifier};
 use crate::BundleBuilderCommand;
+use crate::parser::{extract_identifier, extract_string_content, quote_identifier};
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::{DefineMetricOp, SetMetricDescriptionOp};
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::{DefineMetricOp, SetMetricDescriptionOp};
 use bundlebase_common::BundlebaseError;
 
 /// Command to define a named metric: a reusable aggregate expression that
@@ -105,8 +105,8 @@ impl BundleBuilderCommand for DefineMetricCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_without_description() {

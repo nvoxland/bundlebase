@@ -1,10 +1,10 @@
 //! AddColumn command implementation.
 
-use crate::parser::{extract_identifier, quote_identifier};
 use crate::BundleBuilderCommand;
+use crate::parser::{extract_identifier, quote_identifier};
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::AddColumnOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::AddColumnOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to add a computed column to a bundle.

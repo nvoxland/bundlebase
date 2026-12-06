@@ -1,12 +1,12 @@
 //! Join command implementation.
 
+use crate::BundleBuilderCommand;
 use crate::parser::{extract_identifier, quote_identifier};
 use crate::parser::{extract_string_content, parse_join_type};
-use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::{AttachBlockOp, CreateJoinOp};
 use bundlebase::BundleBuilder;
 use bundlebase::JoinTypeOption;
+use bundlebase::bundle::operation::{AttachBlockOp, CreateJoinOp};
 use bundlebase_common::BundlebaseError;
 use bundlebase_data::ObjectId;
 
@@ -168,9 +168,9 @@ impl BundleBuilderCommand for JoinCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_join_inner() {

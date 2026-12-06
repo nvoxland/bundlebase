@@ -4,9 +4,9 @@
 //! automatically applied to newly attached data. The rule persists
 //! across commits and reopens.
 
+use crate::bundle::AlwaysUpdateRule;
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::operation::Operation;
-use crate::bundle::AlwaysUpdateRule;
 use crate::{Bundle, BundlebaseError};
 use datafusion::common::DataFusionError;
 use datafusion::dataframe::DataFrame;

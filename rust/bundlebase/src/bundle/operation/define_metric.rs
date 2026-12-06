@@ -1,5 +1,5 @@
-use crate::bundle::operation::Operation;
 use crate::bundle::BundleFacade;
+use crate::bundle::operation::Operation;
 use crate::{Bundle, BundlebaseError};
 use datafusion::common::{DFSchema, DataFusionError};
 use datafusion::logical_expr::ExprSchemable;

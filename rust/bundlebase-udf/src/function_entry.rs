@@ -8,12 +8,12 @@ use crate::bridge::ipc_bridge::SubprocessCache;
 use crate::bridge::version_function::VersionFunction;
 use crate::runtime::UdfRuntime;
 use arrow::datatypes::DataType;
+use bundlebase_common::BundlebaseError;
+use bundlebase_common::ConfigProvider;
 use bundlebase_common::namespaced_name::NamespacedName;
 use bundlebase_common::object_id::ObjectId;
 use bundlebase_common::platform::Platform;
 use bundlebase_common::system_config::is_external_code_allowed;
-use bundlebase_common::BundlebaseError;
-use bundlebase_common::ConfigProvider;
 use bundlebase_io::IOReadWriteDir;
 use datafusion::logical_expr::ScalarUDF;
 use datafusion::prelude::SessionContext;
@@ -318,10 +318,10 @@ impl FunctionRegistry {
             if temporary_only && !e.temporary {
                 return true;
             }
-            if let Some(p) = platform {
-                if &e.platform != p {
-                    return true;
-                }
+            if let Some(p) = platform
+                && &e.platform != p
+            {
+                return true;
             }
             false
         });
@@ -624,11 +624,11 @@ impl FunctionRegistry {
 
         self.rename_entries(ids, new_name);
 
-        if let Some(old_name) = old_name {
-            if let Some(internal_id) = self.name_to_internal_id.remove(&old_name) {
-                self.name_to_internal_id
-                    .insert(new_name.to_string(), internal_id);
-            }
+        if let Some(old_name) = old_name
+            && let Some(internal_id) = self.name_to_internal_id.remove(&old_name)
+        {
+            self.name_to_internal_id
+                .insert(new_name.to_string(), internal_id);
         }
         Ok(())
     }
@@ -792,20 +792,24 @@ mod tests {
     fn test_parse_function_name_no_dot() {
         let result = parse_function_name("weather");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("must be in format 'namespace.name'"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("must be in format 'namespace.name'")
+        );
     }
 
     #[test]
     fn test_parse_function_name_multi_level() {
         let result = parse_function_name("acme.datasources.weather");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Multi-level namespaces are not supported"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Multi-level namespaces are not supported")
+        );
     }
 
     #[test]
@@ -1058,10 +1062,12 @@ mod tests {
 
         let result = reg.resolve("test.func");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("No function entrypoint matches"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No function entrypoint matches")
+        );
     }
 
     #[test]

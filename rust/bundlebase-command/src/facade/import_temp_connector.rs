@@ -12,8 +12,8 @@ use bundlebase::BundleFacade;
 use bundlebase_common::BundlebaseError;
 use bundlebase_common::NamespacedName;
 use bundlebase_common::Platform;
-use bundlebase_udf::runtime::UdfRuntime;
 use bundlebase_udf::ConnectorEntry;
+use bundlebase_udf::runtime::UdfRuntime;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -173,9 +173,9 @@ impl BundleFacadeCommand for ImportTempConnectorCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_import_temp_connector() {

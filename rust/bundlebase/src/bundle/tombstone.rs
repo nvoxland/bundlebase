@@ -177,11 +177,13 @@ mod tests {
 
     #[test]
     fn rejects_legacy_format() {
-        assert!(deserialize(b"BBTOMB02")
-            .err()
-            .expect("legacy error")
-            .to_string()
-            .contains("Unsupported legacy"));
+        assert!(
+            deserialize(b"BBTOMB02")
+                .err()
+                .expect("legacy error")
+                .to_string()
+                .contains("Unsupported legacy")
+        );
     }
 
     #[test]

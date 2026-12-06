@@ -8,8 +8,8 @@
 use crate::parser::extract_string_content;
 use crate::{BundleBuilderCommand, CommandParsing, Rule};
 use arrow::datatypes::DataType;
-use bundlebase::bundle::operation::Operation;
 use bundlebase::bundle::BundleFacade;
+use bundlebase::bundle::operation::Operation;
 use bundlebase::{AnyOperation, BundleBuilder, BundlebaseError, EmptyContext};
 use bundlebase_common::ColumnId;
 use bundlebase_data::ObjectId;
@@ -71,19 +71,18 @@ impl BundleBuilderCommand for ExportEmptyCommand {
             HashMap::new();
 
         for op in &all_ops {
-            if let AnyOperation::AttachBlock(attach) = op {
-                if let Some(ref source_info) = attach.source_info {
-                    if let Some(ref schema) = attach.schema_cache {
-                        let cols: Vec<(String, ColumnId, DataType)> = schema
-                            .fields()
-                            .iter()
-                            .zip(attach.column_ids_cache.iter())
-                            .map(|(f, id)| (f.name().clone(), *id, f.data_type().clone()))
-                            .collect();
-                        // Most recent AttachBlock wins (overwrite any previous entry)
-                        source_schemas.insert(source_info.id, cols);
-                    }
-                }
+            if let AnyOperation::AttachBlock(attach) = op
+                && let Some(ref source_info) = attach.source_info
+                && let Some(ref schema) = attach.schema_cache
+            {
+                let cols: Vec<(String, ColumnId, DataType)> = schema
+                    .fields()
+                    .iter()
+                    .zip(attach.column_ids_cache.iter())
+                    .map(|(f, id)| (f.name().clone(), *id, f.data_type().clone()))
+                    .collect();
+                // Most recent AttachBlock wins (overwrite any previous entry)
+                source_schemas.insert(source_info.id, cols);
             }
         }
 
@@ -184,9 +183,9 @@ async fn copy_bundled_runtime_files(
 #[cfg(test)]
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_export_empty_basic() {

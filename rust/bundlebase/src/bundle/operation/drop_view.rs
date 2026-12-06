@@ -1,7 +1,7 @@
-use crate::bundle::bundle_schema::BundleSchema;
-use crate::bundle::operation::Operation;
 use crate::bundle::BundleBuilder;
 use crate::bundle::BundleFacade;
+use crate::bundle::bundle_schema::BundleSchema;
+use crate::bundle::operation::Operation;
 use crate::data::ObjectId;
 use crate::{Bundle, BundlebaseError};
 use datafusion::common::DataFusionError;

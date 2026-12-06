@@ -282,14 +282,14 @@ impl IndexBlock {
         // Entries
         for entry in &self.entries {
             // Value
-            if let IndexedValue::Utf8(s) = &entry.value {
-                if s.len() > u32::MAX as usize {
-                    return Err(format!(
-                        "Indexed string value too large to serialize: {} bytes",
-                        s.len()
-                    )
-                    .into());
-                }
+            if let IndexedValue::Utf8(s) = &entry.value
+                && s.len() > u32::MAX as usize
+            {
+                return Err(format!(
+                    "Indexed string value too large to serialize: {} bytes",
+                    s.len()
+                )
+                .into());
             }
             let value_bytes = entry.value.serialize();
             buf.put(value_bytes);

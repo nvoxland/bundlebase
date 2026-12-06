@@ -8,7 +8,7 @@ use bundlebase_common::BundlebaseError;
 ///
 /// Falls back to `TRY_CAST(col AS type_name)` if the DataFusion unparser fails.
 pub fn build_try_cast_sql(col_sql: &str, data_type: &DataType) -> Result<String, BundlebaseError> {
-    use datafusion::logical_expr::{expr::TryCast, Expr};
+    use datafusion::logical_expr::{Expr, expr::TryCast};
     use datafusion::prelude::col;
     use datafusion::sql::unparser::expr_to_sql;
 

@@ -4,13 +4,13 @@
 //! verify schema and sample data. No source or blocks are created.
 
 use crate::parser::{extract_identifier, extract_string_content};
-use crate::response::{single_batch_stream, OutputShape};
+use crate::response::{OutputShape, single_batch_stream};
 use crate::{BundleFacadeCommand, CommandParsing, Rule};
 use arrow::array::{ArrayRef, RecordBatch, StringArray};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
 use bundlebase::BundleFacade;
-use bundlebase_common::connector::{Connector, SourceData};
 use bundlebase_common::BundlebaseError;
+use bundlebase_common::connector::{Connector, SourceData};
 use datafusion::execution::SendableRecordBatchStream;
 use futures::StreamExt;
 use std::collections::{HashMap, HashSet};
@@ -319,8 +319,8 @@ impl BundleFacadeCommand for TestConnectorCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_test_connector_by_name() {

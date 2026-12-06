@@ -1,5 +1,5 @@
-use crate::bundle::operation::Operation;
 use crate::bundle::DataBlock;
+use crate::bundle::operation::Operation;
 use crate::data::{BlockId, ObjectId};
 use crate::{Bundle, BundlebaseError};
 use datafusion::common::DataFusionError;

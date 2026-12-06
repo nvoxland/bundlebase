@@ -1,6 +1,6 @@
 //! The `server` subcommand — Arrow Flight SQL server.
 
-use super::{load_config, BundleArgs};
+use super::{BundleArgs, load_config};
 use bundlebase::BundleBuilder;
 use bundlebase_common::BundlebaseError;
 use clap::Args;

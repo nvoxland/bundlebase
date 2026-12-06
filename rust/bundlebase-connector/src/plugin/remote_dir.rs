@@ -13,7 +13,7 @@ use bundlebase_io::file::IOReadFile;
 use bundlebase_io::io_registry;
 use bundlebase_io::plugin::ftp::FtpFile;
 use bundlebase_io::plugin::object_store::ObjectStoreFile;
-use bundlebase_io::plugin::sftp::{parse_sftp_url, SftpClient};
+use bundlebase_io::plugin::sftp::{SftpClient, parse_sftp_url};
 use bytes::Bytes;
 use futures::stream::{BoxStream, StreamExt};
 use std::collections::{HashMap, HashSet};
@@ -279,14 +279,16 @@ mod tests {
         assert_eq!(sig.name, "remote_dir");
         assert_eq!(sig.arg_specs.len(), 3);
         assert!(sig.arg_specs.iter().any(|s| s.name == "url" && s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "patterns" && !s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "key_path" && !s.required));
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "patterns" && !s.required)
+        );
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "key_path" && !s.required)
+        );
     }
 
     #[test]
@@ -305,10 +307,12 @@ mod tests {
 
         let result = func.validate_args(&args);
         assert!(result.is_err());
-        assert!(result
-            .expect_err("expected error")
-            .to_string()
-            .contains("Invalid URL"));
+        assert!(
+            result
+                .expect_err("expected error")
+                .to_string()
+                .contains("Invalid URL")
+        );
     }
 
     #[test]
@@ -348,10 +352,12 @@ mod tests {
             bundlebase_common::connector::validate_connector_args(&args, &sig)
         };
         assert!(result.is_err());
-        assert!(result
-            .expect_err("expected error")
-            .to_string()
-            .contains("requires a 'url' argument"));
+        assert!(
+            result
+                .expect_err("expected error")
+                .to_string()
+                .contains("requires a 'url' argument")
+        );
     }
 
     #[test]
@@ -359,10 +365,12 @@ mod tests {
         let func = RemoteDirConnector;
         let mut args = HashMap::new();
         args.insert("url".to_string(), "s3://bucket/data/".to_string());
-        assert!({
-            let sig = func.signature();
-            bundlebase_common::connector::validate_connector_args(&args, &sig)
-        }
-        .is_ok());
+        assert!(
+            {
+                let sig = func.signature();
+                bundlebase_common::connector::validate_connector_args(&args, &sig)
+            }
+            .is_ok()
+        );
     }
 }

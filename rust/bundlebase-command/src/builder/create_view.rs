@@ -1,10 +1,10 @@
 //! CreateView command implementation.
 
-use crate::parser::{extract_identifier, quote_identifier};
 use crate::BundleBuilderCommand;
+use crate::parser::{extract_identifier, quote_identifier};
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::CreateViewOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::CreateViewOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to create a view from a SQL statement.

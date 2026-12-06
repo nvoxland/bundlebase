@@ -2,13 +2,13 @@
 use super::operation::*;
 use crate::{BundleBuilder, BundleFacade, BundlebaseError};
 use arrow_schema::DataType;
-use bundlebase_ossie::{validate_document, DocumentFormat};
+use bundlebase_ossie::{DocumentFormat, validate_document};
 use datafusion::sql::sqlparser::{
-    ast::{visit_expressions, Expr},
+    ast::{Expr, visit_expressions},
     dialect::{AnsiDialect, GenericDialect},
     parser::Parser,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn invalid(path: &str, message: impl std::fmt::Display) -> BundlebaseError {
@@ -65,7 +65,12 @@ fn portable_expression(sql: &str, path: &str) -> Result<(), BundlebaseError> {
                     | "VAR_POP"
                     | "VAR_SAMP"
             ) {
-                return std::ops::ControlFlow::Break(invalid(path,format!("function '{name}' is outside the supported ANSI SQL subset; use native metric execution")));
+                return std::ops::ControlFlow::Break(invalid(
+                    path,
+                    format!(
+                        "function '{name}' is outside the supported ANSI SQL subset; use native metric execution"
+                    ),
+                ));
             }
         }
         std::ops::ControlFlow::Continue(())
@@ -164,26 +169,24 @@ pub async fn semantic_model<B: BundleFacade + ?Sized>(
                     Expr::CompoundIdentifier(ids) => ids.last(),
                     _ => None,
                 };
-                if let Some(id) = identifier {
-                    if super::bundle_schema::parse_internal_name(&id.value)
+                if let Some(id) = identifier
+                    && super::bundle_schema::parse_internal_name(&id.value)
                         .is_some_and(|id| !live_ids.contains(&id))
-                    {
-                        return std::ops::ControlFlow::Break(
-                            "metric references a column that is no longer present",
-                        );
-                    }
+                {
+                    return std::ops::ControlFlow::Break(
+                        "metric references a column that is no longer present",
+                    );
                 }
-                if let Expr::Function(function) = expr {
-                    if function
+                if let Expr::Function(function) = expr
+                    && function
                         .name
                         .to_string()
                         .trim_matches('"')
                         .starts_with("fn_")
-                    {
-                        return std::ops::ControlFlow::Break(
-                            "imported functions cannot be exported as ANSI_SQL",
-                        );
-                    }
+                {
+                    return std::ops::ControlFlow::Break(
+                        "imported functions cannot be exported as ANSI_SQL",
+                    );
                 }
                 std::ops::ControlFlow::Continue(())
             });
@@ -330,11 +333,7 @@ fn requested_string(
         return None;
     }
     let new = object[key].as_str().map(str::to_owned);
-    if &new == old {
-        None
-    } else {
-        Some(new)
-    }
+    if &new == old { None } else { Some(new) }
 }
 
 /// Validate and lower a supplied document into a concrete minimal operation list.
@@ -445,7 +444,13 @@ pub async fn document_operations(
                 .field_with_name(name)
                 .map_err(|e| invalid(&path, e))?;
             if declared != datatype(actual.data_type()) {
-                return Err(invalid(&format!("{path}/datatype"),format!("{declared} does not match current type {}; semantic updates do not cast columns",datatype(actual.data_type()))));
+                return Err(invalid(
+                    &format!("{path}/datatype"),
+                    format!(
+                        "{declared} does not match current type {}; semantic updates do not cast columns",
+                        datatype(actual.data_type())
+                    ),
+                ));
             }
         }
         let old = state.columns.get(&id).cloned().unwrap_or_default();

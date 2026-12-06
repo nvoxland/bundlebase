@@ -12,8 +12,8 @@ use bench_helpers::{create_benchmark_bundle, create_runtime, fresh_dir};
 use bundlebase::bundle::BundleFacade;
 use bundlebase::{BundleBuilder, JoinTypeOption};
 use bundlebase_command::BundleBuilderExt;
-use criterion::{criterion_group, BenchmarkId, Criterion, Throughput};
-use data_generator::{SCALE_100K, SCALE_10K, SCALE_1K};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group};
+use data_generator::{SCALE_1K, SCALE_10K, SCALE_100K};
 use datafusion::common::ScalarValue;
 use futures::StreamExt;
 

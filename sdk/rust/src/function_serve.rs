@@ -7,7 +7,7 @@ use arrow::ipc::reader::StreamReader;
 use arrow::record_batch::RecordBatch;
 
 use crate::function::{FunctionProvider, FunctionRef};
-use crate::protocol::{write_arrow_ipc, write_error, write_response, JsonRpcRequest};
+use crate::protocol::{JsonRpcRequest, write_arrow_ipc, write_error, write_response};
 
 /// Run the function provider as a JSON-RPC subprocess on stdin/stdout.
 ///
@@ -929,10 +929,12 @@ mod tests {
 
         let (resp, _) = read_response(&output, 0);
         assert_eq!(resp["error"]["code"], -32000);
-        assert!(resp["error"]["message"]
-            .as_str()
-            .expect("message")
-            .contains("not found"));
+        assert!(
+            resp["error"]["message"]
+                .as_str()
+                .expect("message")
+                .contains("not found")
+        );
     }
 
     #[test]

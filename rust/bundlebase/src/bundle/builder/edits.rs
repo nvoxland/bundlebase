@@ -14,6 +14,7 @@
 //! to `#changes × pending size`.
 
 use super::BundleBuilder;
+use crate::BundlebaseError;
 use crate::bundle::bundle_schema;
 use crate::bundle::operation::{AnyOperation, DeleteOp, UpdateDataOp};
 use crate::bundle::tombstone::{self, RowSelection};
@@ -21,7 +22,6 @@ use crate::bundle::update_overlay::{self, PendingUpdates, UpdateOverlay};
 use crate::bundle::{BundleFacade, DataBlock};
 use crate::data::{ObjectId, ObjectIdAlias, VersionedBlockId};
 use crate::object_id::ColumnId;
-use crate::BundlebaseError;
 use arrow::array::RecordBatch;
 use arrow_schema::SchemaRef;
 use datafusion::prelude::{SessionConfig, SessionContext};

@@ -1,18 +1,18 @@
 //! CreateSource command implementation.
 
+use crate::BundleBuilderCommand;
 use crate::parser::extract_string_content;
 use crate::parser::{extract_identifier, quote_identifier};
-use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::{AttachBlockOp, BatchedSource, CreateSourceOp, SourceInfo};
-use bundlebase::source::{FetchAction, SyncMode};
 use bundlebase::BundleBuilder;
 use bundlebase::ExpectedColumn;
-use bundlebase_common::arrow_types::parse_arrow_type_name;
+use bundlebase::bundle::operation::{AttachBlockOp, BatchedSource, CreateSourceOp, SourceInfo};
+use bundlebase::source::{FetchAction, SyncMode};
 use bundlebase_common::BundlebaseError;
 use bundlebase_common::ColumnId;
-use bundlebase_data::attach_format::AttachFormat;
+use bundlebase_common::arrow_types::parse_arrow_type_name;
 use bundlebase_data::ObjectId;
+use bundlebase_data::attach_format::AttachFormat;
 use std::collections::HashMap;
 
 /// Command to create a data source for a pack.
@@ -464,9 +464,9 @@ impl BundleBuilderCommand for CreateSourceCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_create_source_simple() {

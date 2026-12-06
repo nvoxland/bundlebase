@@ -1,5 +1,5 @@
-use crate::bundle::operation::Operation;
 use crate::bundle::BundleFacade;
+use crate::bundle::operation::Operation;
 use crate::{Bundle, BundleBuilder, BundlebaseError};
 use datafusion::common::DataFusionError;
 use serde::{Deserialize, Serialize};

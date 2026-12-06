@@ -284,10 +284,12 @@ mod tests {
 
         let result = registry.create_reader(&url, config).await;
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Unsupported URL scheme"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Unsupported URL scheme")
+        );
     }
 
     #[test]
@@ -317,10 +319,16 @@ mod tests {
 
         // Only tar+file supports writes
         assert!(registry.supports_write(&Url::parse("tar+file:///data.tar/file.txt").unwrap()));
-        assert!(!registry.supports_write(&Url::parse("tar+s3://bucket/data.tar/file.txt").unwrap()));
-        assert!(!registry.supports_write(&Url::parse("tar+gs://bucket/data.tar/file.txt").unwrap()));
-        assert!(!registry
-            .supports_write(&Url::parse("tar+azure://container/data.tar/file.txt").unwrap()));
+        assert!(
+            !registry.supports_write(&Url::parse("tar+s3://bucket/data.tar/file.txt").unwrap())
+        );
+        assert!(
+            !registry.supports_write(&Url::parse("tar+gs://bucket/data.tar/file.txt").unwrap())
+        );
+        assert!(
+            !registry
+                .supports_write(&Url::parse("tar+azure://container/data.tar/file.txt").unwrap())
+        );
     }
 
     #[test]

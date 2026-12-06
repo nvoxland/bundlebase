@@ -2,8 +2,8 @@
 
 use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::RenameConnectorOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::RenameConnectorOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to rename a connector.
@@ -80,9 +80,9 @@ impl BundleBuilderCommand for RenameConnectorCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_rename_connector() {

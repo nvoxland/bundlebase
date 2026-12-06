@@ -2,7 +2,7 @@
 ///
 /// This module provides progress trackers that feed updates into OpenTelemetry spans,
 /// allowing progress information to appear in distributed traces.
-use crate::metrics::{start_span, KeyValue, OperationCategory, OperationOutcome, Span};
+use crate::metrics::{KeyValue, OperationCategory, OperationOutcome, Span, start_span};
 use crate::progress::{ProgressId, ProgressTracker};
 use parking_lot::RwLock;
 use std::collections::HashMap;

@@ -14,10 +14,10 @@
 //! Each test runs in a fresh tempdir so we don't see the bundlebase repo's
 //! own git state.
 
+use bundlebase::Bundle;
 use bundlebase::bundle::BundleFacade;
 use bundlebase::bundle_config::Scope;
 use bundlebase::test_utils::random_memory_url;
-use bundlebase::Bundle;
 use bundlebase_command::BundleBuilderExt;
 use bundlebase_common::BundlebaseError;
 use std::path::Path;

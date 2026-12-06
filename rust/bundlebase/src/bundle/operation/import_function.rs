@@ -1,11 +1,11 @@
 //! ImportFunction operation — registers a named function definition.
 
-use crate::bundle::function_entry::{parse_function_name, FunctionEntry, FunctionKind};
+use crate::NamespacedName;
+use crate::bundle::function_entry::{FunctionEntry, FunctionKind, parse_function_name};
 use crate::bundle::operation::Operation;
 use crate::data::ObjectId;
 use crate::platform::Platform;
 use crate::udf::UdfRuntime;
-use crate::NamespacedName;
 use crate::{Bundle, BundlebaseError};
 use arrow::datatypes::DataType;
 use datafusion::error::DataFusionError;
@@ -210,10 +210,12 @@ mod tests {
         );
         let result = op.check(&bundle).await;
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("must be in format 'namespace.name'"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("must be in format 'namespace.name'")
+        );
     }
 
     #[tokio::test]

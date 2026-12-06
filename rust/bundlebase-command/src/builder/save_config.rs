@@ -1,13 +1,13 @@
 //! SaveConfig command implementation.
 
+use crate::BundleBuilderCommand;
 use crate::parser::{escape_string, extract_string_content};
 use crate::parser::{extract_identifier, quote_identifier};
-use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::SaveConfigOp;
-use bundlebase::bundle::BundleFacade;
-use bundlebase::bundle_config::Scope;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::BundleFacade;
+use bundlebase::bundle::operation::SaveConfigOp;
+use bundlebase::bundle_config::Scope;
 use bundlebase_common::BundlebaseError;
 
 /// Command to save a configuration value to the bundle manifest.
@@ -138,9 +138,9 @@ impl BundleBuilderCommand for SaveConfigCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_save_config_without_for_fails() {

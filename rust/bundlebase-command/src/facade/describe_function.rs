@@ -4,13 +4,13 @@
 //! the given dotted name, including kind, input types, return type,
 //! runtime, entrypoint, platform, and temporary status.
 
-use crate::response::{single_batch_stream, OutputShape};
+use crate::response::{OutputShape, single_batch_stream};
 use crate::{BundleFacadeCommand, CommandParsing, Rule};
 use arrow::array::{ArrayRef, BooleanArray, RecordBatch, StringArray};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
 use bundlebase::BundleFacade;
-use bundlebase_common::namespaced_name::NamespacedName;
 use bundlebase_common::BundlebaseError;
+use bundlebase_common::namespaced_name::NamespacedName;
 use datafusion::execution::SendableRecordBatchStream;
 use std::sync::Arc;
 
@@ -143,9 +143,9 @@ impl BundleFacadeCommand for DescribeFunctionCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_describe_function() {

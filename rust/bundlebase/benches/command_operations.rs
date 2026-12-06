@@ -9,14 +9,14 @@ mod bench_helpers;
 mod data_generator;
 mod throttled_store;
 
-use bench_data::{Format, ALL_FORMATS};
+use bench_data::{ALL_FORMATS, Format};
 use bench_helpers::{create_benchmark_bundle, create_runtime, fresh_dir};
 use bundlebase::bundle::BundleFacade;
 use bundlebase::source::SyncMode;
 use bundlebase::{BundleBuilder, BundlebaseError, JoinTypeOption};
 use bundlebase_command::BundleBuilderExt;
-use criterion::{criterion_group, BenchmarkId, Criterion, Throughput};
-use data_generator::{SCALE_100K, SCALE_10K, SCALE_1K};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group};
+use data_generator::{SCALE_1K, SCALE_10K, SCALE_100K};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -541,7 +541,8 @@ fn bench_fetch(c: &mut Criterion) {
                             // Create bundle with source pointing to the dir,
                             // but commit before the data is fetched
                             let bundle_url = fresh_dir("bundle");
-                            let bundle = setup_rt
+
+                            setup_rt
                                 .block_on(async {
                                     let bundle = BundleBuilder::create(&bundle_url, None).await?;
                                     let mut args = HashMap::new();
@@ -550,9 +551,7 @@ fn bench_fetch(c: &mut Criterion) {
                                     bundle.commit("Setup with source").await?;
                                     Ok::<_, Box<dyn std::error::Error + Send + Sync>>(bundle)
                                 })
-                                .expect("bundle setup");
-
-                            bundle
+                                .expect("bundle setup")
                         })
                         .join()
                         .expect("setup thread panicked")

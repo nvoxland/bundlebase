@@ -7,7 +7,7 @@ use bundlebase_common::BundlebaseError;
 use datafusion::common::Result as DFResult;
 use datafusion::logical_expr::{Accumulator, ColumnarValue};
 
-use super::entrypoint::{validate_file_reachable, RuntimeType, UdfEntrypoint};
+use super::entrypoint::{RuntimeType, UdfEntrypoint, validate_file_reachable};
 use super::ipc_utils::{create_ipc_accumulator, invoke_ipc_scalar_impl};
 
 /// Java runtime: holds a path to a JAR and an optional class name.

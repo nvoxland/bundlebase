@@ -115,11 +115,7 @@ pub(crate) fn extract_json_opts(
         .filter(|(k, _)| k.starts_with("json_"))
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
-    if opts.is_empty() {
-        None
-    } else {
-        Some(opts)
-    }
+    if opts.is_empty() { None } else { Some(opts) }
 }
 
 mod alter_semantics;

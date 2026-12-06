@@ -126,13 +126,16 @@ async fn set_config_changes_the_limit() -> Result<(), BundlebaseError> {
 #[tokio::test]
 async fn environment_variable_sets_the_limit() -> Result<(), BundlebaseError> {
     let _serial = SERIAL.lock().await;
-    std::env::set_var("BB_SYSTEM_MAX_MEMORY", "4MB");
+    // SAFETY: every test in this binary holds SERIAL while it runs, so no
+    // other test reads or writes the environment during this change.
+    unsafe { std::env::set_var("BB_SYSTEM_MAX_MEMORY", "4MB") };
     let result = async {
         let bundle = create(None).await?;
         rows(bundle.as_ref(), UNSPILLABLE).await
     }
     .await;
-    std::env::remove_var("BB_SYSTEM_MAX_MEMORY");
+    // SAFETY: as above; SERIAL is still held.
+    unsafe { std::env::remove_var("BB_SYSTEM_MAX_MEMORY") };
     let err = result
         .err()
         .ok_or("the join must fail with BB_SYSTEM_MAX_MEMORY=4MB")?;
@@ -146,18 +149,24 @@ async fn invalid_value_is_rejected_when_set() -> Result<(), BundlebaseError> {
     let _serial = SERIAL.lock().await;
     assert!(create(Some(passed("lots"))).await.is_err());
     let bundle = create(None).await?;
-    assert!(bundle
-        .set_config(&system(), "max_memory", "lots")
-        .await
-        .is_err());
-    assert!(bundle
-        .set_config(&system(), "max_memory", "150%")
-        .await
-        .is_err());
-    assert!(bundle
-        .set_config(&system(), "max_memory", "0")
-        .await
-        .is_err());
+    assert!(
+        bundle
+            .set_config(&system(), "max_memory", "lots")
+            .await
+            .is_err()
+    );
+    assert!(
+        bundle
+            .set_config(&system(), "max_memory", "150%")
+            .await
+            .is_err()
+    );
+    assert!(
+        bundle
+            .set_config(&system(), "max_memory", "0")
+            .await
+            .is_err()
+    );
     Ok(())
 }
 
@@ -238,15 +247,19 @@ async fn block_cache_size_comes_from_config() -> Result<(), BundlebaseError> {
         .set_config(&system(), "block_cache_size", "1GB")
         .await?;
     assert_eq!(GLOBAL_BLOCK_CACHE.budget_bytes(), 1024 * 1024 * 1024);
-    assert!(bundle
-        .set_config(&system(), "block_cache_size", "lots")
-        .await
-        .is_err());
+    assert!(
+        bundle
+            .set_config(&system(), "block_cache_size", "lots")
+            .await
+            .is_err()
+    );
     assert_eq!(GLOBAL_BLOCK_CACHE.budget_bytes(), 1024 * 1024 * 1024);
-    assert!(bundle
-        .save_config(&system(), "block_cache_size", "1GB")
-        .await
-        .is_err());
+    assert!(
+        bundle
+            .save_config(&system(), "block_cache_size", "1GB")
+            .await
+            .is_err()
+    );
 
     bundle
         .set_config(&system(), "block_cache_size", "500M")

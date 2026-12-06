@@ -1,8 +1,8 @@
 use bundlebase_ossie::{
-    parse_document, parse_model, to_json, to_yaml, validate_document, DocumentFormat, OssieError,
-    SemanticModel, SCHEMA_JSON, SPEC_VERSION,
+    DocumentFormat, OssieError, SCHEMA_JSON, SPEC_VERSION, SemanticModel, parse_document,
+    parse_model, to_json, to_yaml, validate_document,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 const EXAMPLES: &[&str] = &[
     include_str!("../vendor/examples/flights.semantic_model.yaml"),
@@ -135,8 +135,8 @@ fn schema_errors_report_precise_json_pointers() {
 }
 
 #[test]
-fn full_schema_accepts_all_declared_dialects_and_datatypes(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn full_schema_accepts_all_declared_dialects_and_datatypes()
+-> Result<(), Box<dyn std::error::Error>> {
     let schema: Value = serde_json::from_str(SCHEMA_JSON)?;
     let dialects = schema["$defs"]["Dialect"]["enum"]
         .as_array()

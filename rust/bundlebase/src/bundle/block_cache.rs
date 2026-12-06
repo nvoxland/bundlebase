@@ -279,7 +279,7 @@ mod tests {
     #[test]
     fn test_would_cache_matches_insert_threshold() {
         let cache = BlockCache::new(1000); // budget/2 == 500
-                                           // At-or-below the threshold is cacheable; strictly above is not.
+        // At-or-below the threshold is cacheable; strictly above is not.
         assert!(cache.would_cache(500));
         assert!(cache.would_cache(0));
         assert!(!cache.would_cache(501));

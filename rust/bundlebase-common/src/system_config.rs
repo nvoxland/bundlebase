@@ -3,7 +3,7 @@
 //! These are bundlebase-level settings not specific to any storage provider.
 
 use crate::config::{ConfigKey, ConfigScope};
-use crate::{config_keys, config_scopes, BundlebaseError, ConfigProvider};
+use crate::{BundlebaseError, ConfigProvider, config_keys, config_scopes};
 
 config_scopes!(system_scopes, {
     pub const SYSTEM_SCOPE: ConfigScope = ConfigScope::new("system");

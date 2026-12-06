@@ -134,8 +134,8 @@ impl BundleBuilderCommand for UpdateCommand {
 #[cfg(test)]
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_update_simple() {

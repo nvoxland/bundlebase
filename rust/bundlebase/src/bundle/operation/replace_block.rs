@@ -1,7 +1,7 @@
+use crate::bundle::DataBlock;
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::operation::BatchedSource;
-use crate::bundle::operation::{block_hash, Operation, SourceInfo};
-use crate::bundle::DataBlock;
+use crate::bundle::operation::{Operation, SourceInfo, block_hash};
 use crate::connector::AttachFormat;
 use crate::data::{BlockId, ObjectId};
 use crate::source::AttachedFileInfo;
@@ -183,18 +183,18 @@ impl Operation for ReplaceBlockOp {
         pack.add_block(new_block.clone());
 
         // Update source's attached_files with the new location and version
-        if let Some(ref info) = self.source_info {
-            if let Some(src) = bundle.get_source(&info.id) {
-                for batched_source in &info.batch_sources {
-                    src.update_attached_file(
-                        &batched_source.location,
-                        AttachedFileInfo {
-                            location: self.new_location.clone(),
-                            version: batched_source.version.clone(),
-                            bytes: None, // Could read from adapter if needed
-                        },
-                    );
-                }
+        if let Some(ref info) = self.source_info
+            && let Some(src) = bundle.get_source(&info.id)
+        {
+            for batched_source in &info.batch_sources {
+                src.update_attached_file(
+                    &batched_source.location,
+                    AttachedFileInfo {
+                        location: self.new_location.clone(),
+                        version: batched_source.version.clone(),
+                        bytes: None, // Could read from adapter if needed
+                    },
+                );
             }
         }
 

@@ -13,7 +13,7 @@ use bytes::Bytes;
 use tantivy::collector::TopDocs;
 use tantivy::query::QueryParser;
 use tantivy::schema::Value;
-use tantivy::schema::{Field, IndexRecordOption, Schema, TextFieldIndexing, TextOptions, STORED};
+use tantivy::schema::{Field, IndexRecordOption, STORED, Schema, TextFieldIndexing, TextOptions};
 use tantivy::tokenizer::{
     Language, LowerCaser, SimpleTokenizer, Stemmer, StopWordFilter, TextAnalyzer,
 };
@@ -312,13 +312,13 @@ impl TextIndex {
             })?;
 
             // Extract row ID from document
-            if let Some(rowid_value) = doc.get_first(rowid_field) {
-                if let Some(rowid_u64) = rowid_value.as_u64() {
-                    results.push(TextSearchResult {
-                        row_id: RowId::from(rowid_u64),
-                        score,
-                    });
-                }
+            if let Some(rowid_value) = doc.get_first(rowid_field)
+                && let Some(rowid_u64) = rowid_value.as_u64()
+            {
+                results.push(TextSearchResult {
+                    row_id: RowId::from(rowid_u64),
+                    score,
+                });
             }
         }
 
@@ -778,14 +778,14 @@ pub fn search_in_unified(
         let doc: TantivyDocument = searcher
             .doc(doc_address)
             .map_err(|e| BundlebaseError::from(format!("Failed to retrieve document: {}", e)))?;
-        if let Some(rowid_value) = doc.get_first(rowid_field) {
-            if let Some(rowid_u64) = rowid_value.as_u64() {
-                hits.push(UnifiedSearchHit {
-                    pass_idx,
-                    row_id: RowId::from(rowid_u64),
-                    score,
-                });
-            }
+        if let Some(rowid_value) = doc.get_first(rowid_field)
+            && let Some(rowid_u64) = rowid_value.as_u64()
+        {
+            hits.push(UnifiedSearchHit {
+                pass_idx,
+                row_id: RowId::from(rowid_u64),
+                score,
+            });
         }
     }
 

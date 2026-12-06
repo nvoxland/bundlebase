@@ -1,6 +1,6 @@
 //! FFI (shared library) runtime implementation.
 
-use crate::bridge::ffi_bridge::{invoke_lib_scalar, load_lib_manifest, LibAccumulator};
+use crate::bridge::ffi_bridge::{LibAccumulator, invoke_lib_scalar, load_lib_manifest};
 use crate::bridge::ipc_bridge::SubprocessCache;
 use crate::bridge::manifest::Manifest;
 use arrow::array::ArrayRef;
@@ -10,7 +10,7 @@ use datafusion::common::Result as DFResult;
 use datafusion::logical_expr::{Accumulator, ColumnarValue};
 use std::sync::Arc;
 
-use super::entrypoint::{validate_file_reachable, RuntimeType, UdfEntrypoint};
+use super::entrypoint::{RuntimeType, UdfEntrypoint, validate_file_reachable};
 
 /// FFI runtime: holds a path to a shared library and an optional symbol name.
 #[derive(Debug, Clone, PartialEq, Eq)]

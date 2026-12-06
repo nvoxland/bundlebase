@@ -42,9 +42,9 @@
 //! - `facade`: Read-only commands using `BundleFacadeCommand` (ExplainPlan)
 
 use arrow::datatypes::SchemaRef;
-use bundlebase::source::FetchResults;
 use bundlebase::BundleBuilder;
 use bundlebase::BundleFacade;
+use bundlebase::source::FetchResults;
 use bundlebase_common::BundlebaseError;
 
 pub mod builder;

@@ -1,8 +1,8 @@
-use crate::parser::{extract_identifier, quote_identifier};
 use crate::BundleBuilderCommand;
+use crate::parser::{extract_identifier, quote_identifier};
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::DropReportOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::DropReportOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to drop a stored report.
@@ -54,8 +54,8 @@ impl BundleBuilderCommand for DropReportCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_drop_report() {

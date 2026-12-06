@@ -16,7 +16,7 @@ use bundlebase_common::connector::{
 };
 use bundlebase_common::source_utils::{self as shared_utils, http_status_error, stream_response};
 use bundlebase_common::{
-    config_keys, config_scopes, BundlebaseError, ConfigKey, ConfigProvider, ConfigScope, Scope,
+    BundlebaseError, ConfigKey, ConfigProvider, ConfigScope, Scope, config_keys, config_scopes,
 };
 use bytes::Bytes;
 use futures::stream;
@@ -446,26 +446,31 @@ mod tests {
         assert_eq!(sig.name, "http");
         assert_eq!(sig.arg_specs.len(), 6);
         assert!(sig.arg_specs.iter().any(|s| s.name == "url" && s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "method" && !s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "body" && !s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "headers" && !s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "format" && !s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "head_supported" && !s.required));
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "method" && !s.required)
+        );
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "body" && !s.required)
+        );
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "headers" && !s.required)
+        );
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "format" && !s.required)
+        );
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "head_supported" && !s.required)
+        );
     }
 
     #[test]
@@ -764,11 +769,13 @@ mod tests {
             bundlebase_common::connector::validate_connector_args(&args, &sig)
         };
         assert!(result.is_err());
-        assert!(result
-            .err()
-            .unwrap()
-            .to_string()
-            .contains("requires a 'url' argument"));
+        assert!(
+            result
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("requires a 'url' argument")
+        );
     }
 
     #[test]
@@ -778,11 +785,13 @@ mod tests {
         args.insert("url".to_string(), "ftp://example.com/data.csv".to_string());
         let result = connector.validate_args(&args);
         assert!(result.is_err());
-        assert!(result
-            .err()
-            .unwrap()
-            .to_string()
-            .contains("must be http:// or https://"));
+        assert!(
+            result
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("must be http:// or https://")
+        );
     }
 
     #[tokio::test]

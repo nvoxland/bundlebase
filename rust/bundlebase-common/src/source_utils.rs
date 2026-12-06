@@ -5,8 +5,8 @@
 
 use crate::BundlebaseError;
 use bytes::Bytes;
-use futures::stream::BoxStream;
 use futures::StreamExt;
+use futures::stream::BoxStream;
 use glob::Pattern;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -623,7 +623,7 @@ fn json_array_to_parquet(data: &[u8]) -> Result<Bytes, BundlebaseError> {
             None => {
                 return Err(
                     format!("JSON array element at index {} is not an object", row_count).into(),
-                )
+                );
             }
         };
 
@@ -693,8 +693,8 @@ fn json_array_to_parquet(data: &[u8]) -> Result<Bytes, BundlebaseError> {
 ///
 /// Reads column names from the header row; all values stored as text (no type inference).
 fn csv_to_parquet(data: &[u8], delimiter: u8) -> Result<Bytes, BundlebaseError> {
-    use arrow::csv::reader::Format;
     use arrow::csv::ReaderBuilder;
+    use arrow::csv::reader::Format;
     use std::io::Cursor;
 
     // Infer schema with 0 data rows — only reads the header, no type guessing.

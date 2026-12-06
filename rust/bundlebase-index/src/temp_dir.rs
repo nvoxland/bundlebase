@@ -114,11 +114,11 @@ impl Drop for TempDirManager {
     fn drop(&mut self) {
         // System temp: TempDir handles cleanup automatically via _system_temp
         // Local data_dir temp: clean up manually
-        if self.is_local_data_dir {
-            if let Err(e) = std::fs::remove_dir_all(&self.path) {
-                // Best effort cleanup - log but don't panic
-                log::warn!("Failed to clean up temp directory {:?}: {}", self.path, e);
-            }
+        if self.is_local_data_dir
+            && let Err(e) = std::fs::remove_dir_all(&self.path)
+        {
+            // Best effort cleanup - log but don't panic
+            log::warn!("Failed to clean up temp directory {:?}: {}", self.path, e);
         }
     }
 }

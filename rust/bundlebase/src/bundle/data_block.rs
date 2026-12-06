@@ -1,27 +1,27 @@
+use crate::BundleConfig;
+use crate::ObjectIdAlias;
 use crate::bundle::block_cache::GLOBAL_BLOCK_CACHE;
 use crate::bundle::bundle_schema;
 use crate::bundle::operation::SourceInfo;
 use crate::data::{DataReader, VersionedBlockId};
 use crate::index::{
-    BTreeIndex, FilterAnalyzer, IndexDefinition, IndexPredicate, IndexSelector, IndexableFilter,
-    GLOBAL_INDEX_CACHE,
+    BTreeIndex, FilterAnalyzer, GLOBAL_INDEX_CACHE, IndexDefinition, IndexPredicate, IndexSelector,
+    IndexableFilter,
 };
 use crate::io::plugin::object_store::ObjectStoreFile;
 use crate::io::{BlockId, IOReadFile, IOReadWriteDir};
 use crate::metrics::{
-    record_cache_operation, record_operation, start_span, KeyValue, OperationCategory,
-    OperationOutcome, OperationTimer,
+    KeyValue, OperationCategory, OperationOutcome, OperationTimer, record_cache_operation,
+    record_operation, start_span,
 };
 use crate::object_id::ColumnId;
 use crate::progress::ProgressScope;
-use crate::BundleConfig;
-use crate::ObjectIdAlias;
 use arrow_schema::SchemaRef;
 use async_trait::async_trait;
 use datafusion::catalog::memory::DataSourceExec;
 use datafusion::catalog::{Session, TableProvider};
-use datafusion::datasource::memory::MemorySourceConfig;
 use datafusion::datasource::TableType;
+use datafusion::datasource::memory::MemorySourceConfig;
 use datafusion::logical_expr::Expr;
 use datafusion::physical_plan::ExecutionPlan;
 use futures::StreamExt;
@@ -52,15 +52,15 @@ fn translate_filters_to_physical(
         .iter()
         .map(|filter| {
             let rewritten = filter.clone().transform(|expr| {
-                if let Expr::Column(col) = &expr {
-                    if let Some(physical) = name_map.get(col.name.as_str()) {
-                        return Ok(Transformed::yes(Expr::Column(
-                            datafusion::common::Column::new(
-                                col.relation.clone(),
-                                (*physical).to_string(),
-                            ),
-                        )));
-                    }
+                if let Expr::Column(col) = &expr
+                    && let Some(physical) = name_map.get(col.name.as_str())
+                {
+                    return Ok(Transformed::yes(Expr::Column(
+                        datafusion::common::Column::new(
+                            col.relation.clone(),
+                            (*physical).to_string(),
+                        ),
+                    )));
                 }
                 Ok(Transformed::no(expr))
             });
@@ -677,12 +677,11 @@ impl DataBlock {
     async fn estimated_in_memory_bytes(&self) -> Option<usize> {
         use datafusion::common::stats::Precision;
 
-        if let Some(stats) = self.cached_df_statistics.read().as_ref() {
-            if let Precision::Exact(n) | Precision::Inexact(n) = stats.total_byte_size {
-                if n > 0 {
-                    return Some(n);
-                }
-            }
+        if let Some(stats) = self.cached_df_statistics.read().as_ref()
+            && let Precision::Exact(n) | Precision::Inexact(n) = stats.total_byte_size
+            && n > 0
+        {
+            return Some(n);
         }
 
         match self.reader.read_statistics().await {
@@ -834,8 +833,8 @@ impl TableProvider for DataBlock {
     }
 
     fn statistics(&self) -> Option<datafusion::common::Statistics> {
-        use datafusion::common::stats::Precision;
         use datafusion::common::Statistics;
+        use datafusion::common::stats::Precision;
 
         if let Some(cached) = self.cached_df_statistics.read().clone() {
             return Some(cached);
@@ -889,17 +888,19 @@ impl TableProvider for DataBlock {
         // block to populate the cache (~700ms cold on the claude-history
         // bundle for what should be metadata-only).
         let is_count_shape = projection.is_none_or(|p| p.is_empty());
-        if let (true, Some(rows)) = (is_count_shape, self.num_rows) {
-            if filters.is_empty() && deleted.is_empty() && !self.has_update_overlays() {
-                self.validate_version()
-                    .await
-                    .map_err(datafusion::common::DataFusionError::External)?;
-                let effective_rows = match limit {
-                    Some(lim) => rows.min(lim),
-                    None => rows,
-                };
-                return Ok(Arc::new(self.empty_projection_plan(effective_rows)?));
-            }
+        if let (true, Some(rows)) = (is_count_shape, self.num_rows)
+            && filters.is_empty()
+            && deleted.is_empty()
+            && !self.has_update_overlays()
+        {
+            self.validate_version()
+                .await
+                .map_err(datafusion::common::DataFusionError::External)?;
+            let effective_rows = match limit {
+                Some(lim) => rows.min(lim),
+                None => rows,
+            };
+            return Ok(Arc::new(self.empty_projection_plan(effective_rows)?));
         }
 
         // Try column index optimization.
@@ -1183,42 +1184,42 @@ impl TableProvider for DataBlock {
         // turns a tiny preview into a full scan. Skipped when overlays exist
         // (this path does not apply them; the full paths below do) or when
         // index/page paths already returned above.
-        if let Some(lim) = limit {
-            if overlays.is_empty() {
-                // Only push the limit into the reader when there are no deleted
-                // rows. With deletions, a reader limit would stop at `lim` raw
-                // rows BEFORE the delete filter runs, yielding fewer than `lim`
-                // surviving rows. In that case read without a reader limit and
-                // enforce the limit ABOVE the delete filter via GlobalLimitExec
-                // (which lazily stops the stream once `lim` survivors emerge, so
-                // memory stays bounded).
-                let push_limit = if deleted.is_empty() { Some(lim) } else { None };
-                let inner_source = self
-                    .reader
-                    .data_source(projection, &[], push_limit, None)
-                    .await?;
-                let mut source: Arc<dyn datafusion::datasource::source::DataSource> = Arc::new(
-                    crate::bundle::schema_rename_filter::SchemaRenameDataSource::new(
-                        inner_source,
-                        self.projected_schema(projection),
-                        projected_col_ids,
+        if let Some(lim) = limit
+            && overlays.is_empty()
+        {
+            // Only push the limit into the reader when there are no deleted
+            // rows. With deletions, a reader limit would stop at `lim` raw
+            // rows BEFORE the delete filter runs, yielding fewer than `lim`
+            // surviving rows. In that case read without a reader limit and
+            // enforce the limit ABOVE the delete filter via GlobalLimitExec
+            // (which lazily stops the stream once `lim` survivors emerge, so
+            // memory stays bounded).
+            let push_limit = if deleted.is_empty() { Some(lim) } else { None };
+            let inner_source = self
+                .reader
+                .data_source(projection, &[], push_limit, None)
+                .await?;
+            let mut source: Arc<dyn datafusion::datasource::source::DataSource> = Arc::new(
+                crate::bundle::schema_rename_filter::SchemaRenameDataSource::new(
+                    inner_source,
+                    self.projected_schema(projection),
+                    projected_col_ids,
+                ),
+            );
+            if !deleted.is_empty() {
+                source = Arc::new(
+                    crate::bundle::deleted_row_filter::DeletedRowFilterDataSource::new(
+                        source,
+                        Arc::new(deleted),
                     ),
                 );
-                if !deleted.is_empty() {
-                    source = Arc::new(
-                        crate::bundle::deleted_row_filter::DeletedRowFilterDataSource::new(
-                            source,
-                            Arc::new(deleted),
-                        ),
-                    );
-                    // Enforce the limit after deletion.
-                    let exec: Arc<dyn ExecutionPlan> = Arc::new(DataSourceExec::new(source));
-                    return Ok(Arc::new(
-                        datafusion::physical_plan::limit::GlobalLimitExec::new(exec, 0, Some(lim)),
-                    ));
-                }
-                return Ok(Arc::new(DataSourceExec::new(source)));
+                // Enforce the limit after deletion.
+                let exec: Arc<dyn ExecutionPlan> = Arc::new(DataSourceExec::new(source));
+                return Ok(Arc::new(
+                    datafusion::physical_plan::limit::GlobalLimitExec::new(exec, 0, Some(lim)),
+                ));
             }
+            return Ok(Arc::new(DataSourceExec::new(source)));
         }
 
         // Phase 3: Full scan with block cache

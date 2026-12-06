@@ -8,8 +8,8 @@ pub use bundlebase_common::io_file::{IOReadFile, IOReadWriteFile};
 
 use crate::BundlebaseError;
 use bytes::Bytes;
-use serde::de::DeserializeOwned;
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 /// Read file contents and deserialize from YAML.
 /// Returns `None` if the file doesn't exist.

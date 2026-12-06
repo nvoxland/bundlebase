@@ -12,8 +12,8 @@ use datafusion::datasource::object_store::ObjectStoreUrl;
 use futures::stream::BoxStream;
 use object_store::path::Path as ObjectPath;
 use object_store::{ObjectMeta, ObjectStore};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use url::Url;
 
 /// Wrapper around ObjectStoreFile that validates version on first access.
@@ -128,8 +128,8 @@ impl IOReadFile for VersionedObjectStoreFile {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::test_utils::random_memory_dir_concrete;
     use crate::IOReadWriteFile;
+    use crate::test_utils::random_memory_dir_concrete;
 
     #[tokio::test]
     async fn test_versioned_file_validates_on_first_access() {

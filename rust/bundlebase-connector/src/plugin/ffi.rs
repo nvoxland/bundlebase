@@ -305,7 +305,7 @@ fn verify_elf(bytes: &[u8], path: &str, target_arch: &str) -> Result<(), Bundleb
                 "Unsupported linux arch '{}' for structural verification.",
                 other
             )
-            .into())
+            .into());
         }
     };
     if e_machine != expected {
@@ -351,7 +351,7 @@ fn verify_macho(bytes: &[u8], path: &str, target_arch: &str) -> Result<(), Bundl
                 "Unsupported darwin arch '{}' for structural verification.",
                 other
             )
-            .into())
+            .into());
         }
     };
     if base_cputype != expected {
@@ -391,7 +391,7 @@ fn verify_pe(bytes: &[u8], path: &str, target_arch: &str) -> Result<(), Bundleba
                 "Unsupported windows arch '{}' for structural verification.",
                 other
             )
-            .into())
+            .into());
         }
     };
     if machine != expected {
@@ -828,9 +828,10 @@ mod tests {
         let result = func.discover(&args, &HashSet::new(), &config).await;
         assert!(result.is_err());
         let err = result.expect_err("should fail");
-        assert!(err
-            .to_string()
-            .contains("External code execution is disabled"));
+        assert!(
+            err.to_string()
+                .contains("External code execution is disabled")
+        );
     }
 
     #[tokio::test]
@@ -851,9 +852,10 @@ mod tests {
         let Err(err) = result else {
             panic!("external code should be disabled");
         };
-        assert!(err
-            .to_string()
-            .contains("External code execution is disabled"));
+        assert!(
+            err.to_string()
+                .contains("External code execution is disabled")
+        );
     }
 
     #[tokio::test]
@@ -872,9 +874,10 @@ mod tests {
 
         let result = func.stable_url(&location, &args, &config).await;
         let err = result.expect_err("should fail");
-        assert!(err
-            .to_string()
-            .contains("External code execution is disabled"));
+        assert!(
+            err.to_string()
+                .contains("External code execution is disabled")
+        );
     }
 
     #[tokio::test]
@@ -895,9 +898,10 @@ mod tests {
         let result = func.discover(&args, &HashSet::new(), &config).await;
         assert!(result.is_err());
         let err = result.expect_err("should fail (no bridge)");
-        assert!(!err
-            .to_string()
-            .contains("External code execution is disabled"));
+        assert!(
+            !err.to_string()
+                .contains("External code execution is disabled")
+        );
     }
 
     // ----- structural shared-lib header verification -----

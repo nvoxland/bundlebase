@@ -127,10 +127,10 @@ impl Operation for RenameFunctionOp {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+    use crate::NamespacedName;
     use crate::bundle::function_entry::{FunctionEntry, FunctionKind};
     use crate::platform::Platform;
     use crate::udf::UdfRuntime;
-    use crate::NamespacedName;
     use arrow::datatypes::DataType;
 
     #[test]

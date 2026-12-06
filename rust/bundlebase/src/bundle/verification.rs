@@ -3,7 +3,7 @@
 use crate::BundlebaseError;
 use arrow::array::{ArrayRef, BooleanArray, RecordBatch, StringArray};
 use arrow_schema::{DataType, Field, Schema, SchemaRef};
-use bundlebase_common::command_response::{single_batch_stream, CommandResponse, OutputShape};
+use bundlebase_common::command_response::{CommandResponse, OutputShape, single_batch_stream};
 use bundlebase_common::impl_dyn_command_response;
 use datafusion::execution::SendableRecordBatchStream;
 use std::sync::Arc;

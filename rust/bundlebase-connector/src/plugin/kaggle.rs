@@ -9,8 +9,8 @@ use bundlebase_common::connector::{
 };
 use bundlebase_common::progress::ProgressScope;
 use bundlebase_common::source_utils as shared_utils;
-use bundlebase_common::{config_keys, config_scopes, ConfigKey, ConfigScope};
 use bundlebase_common::{BundlebaseError, ConfigProvider, Scope};
+use bundlebase_common::{ConfigKey, ConfigScope, config_keys, config_scopes};
 use bytes::Bytes;
 use futures::stream::BoxStream;
 use std::collections::{HashMap, HashSet};
@@ -98,8 +98,7 @@ impl Connector for KaggleConnector {
             arg_specs: vec![
                 ArgSpec {
                     name: "dataset",
-                    description:
-                        "Dataset identifier in owner/dataset-name format (e.g., zillow/zecon)",
+                    description: "Dataset identifier in owner/dataset-name format (e.g., zillow/zecon)",
                     required: true,
                     default: None,
                 },
@@ -276,13 +275,12 @@ impl KaggleConnector {
         if let Some(datasets) = body.as_array() {
             for ds in datasets {
                 let ds_ref = ds.get("ref").and_then(|v| v.as_str()).unwrap_or("");
-                if ds_ref == dataset {
-                    if let Some(ver) = ds
+                if ds_ref == dataset
+                    && let Some(ver) = ds
                         .get("currentVersionNumber")
                         .and_then(|v| v.as_u64().map(|n| n.to_string()))
-                    {
-                        return Ok(ver);
-                    }
+                {
+                    return Ok(ver);
                 }
             }
         }
@@ -556,18 +554,21 @@ mod tests {
         let sig = func.signature();
         assert_eq!(sig.name, "kaggle");
         assert_eq!(sig.arg_specs.len(), 3);
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "dataset" && s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "patterns" && !s.required));
-        assert!(sig
-            .arg_specs
-            .iter()
-            .any(|s| s.name == "version" && !s.required));
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "dataset" && s.required)
+        );
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "patterns" && !s.required)
+        );
+        assert!(
+            sig.arg_specs
+                .iter()
+                .any(|s| s.name == "version" && !s.required)
+        );
     }
 
     #[test]
@@ -575,12 +576,14 @@ mod tests {
         let func = KaggleConnector;
         let mut args = HashMap::new();
         args.insert("dataset".to_string(), "zillow/zecon".to_string());
-        assert!({
-            let sig = func.signature();
-            bundlebase_common::connector::validate_connector_args(&args, &sig)
-                .and_then(|_| func.validate_args(&args))
-        }
-        .is_ok());
+        assert!(
+            {
+                let sig = func.signature();
+                bundlebase_common::connector::validate_connector_args(&args, &sig)
+                    .and_then(|_| func.validate_args(&args))
+            }
+            .is_ok()
+        );
     }
 
     #[test]
@@ -659,12 +662,14 @@ mod tests {
         let mut args = HashMap::new();
         args.insert("dataset".to_string(), "zillow/zecon".to_string());
         args.insert("patterns".to_string(), "*.csv".to_string());
-        assert!({
-            let sig = func.signature();
-            bundlebase_common::connector::validate_connector_args(&args, &sig)
-                .and_then(|_| func.validate_args(&args))
-        }
-        .is_ok());
+        assert!(
+            {
+                let sig = func.signature();
+                bundlebase_common::connector::validate_connector_args(&args, &sig)
+                    .and_then(|_| func.validate_args(&args))
+            }
+            .is_ok()
+        );
     }
 
     #[test]
@@ -673,12 +678,14 @@ mod tests {
         let mut args = HashMap::new();
         args.insert("dataset".to_string(), "zillow/zecon".to_string());
         args.insert("version".to_string(), "3".to_string());
-        assert!({
-            let sig = func.signature();
-            bundlebase_common::connector::validate_connector_args(&args, &sig)
-                .and_then(|_| func.validate_args(&args))
-        }
-        .is_ok());
+        assert!(
+            {
+                let sig = func.signature();
+                bundlebase_common::connector::validate_connector_args(&args, &sig)
+                    .and_then(|_| func.validate_args(&args))
+            }
+            .is_ok()
+        );
     }
 
     #[test]

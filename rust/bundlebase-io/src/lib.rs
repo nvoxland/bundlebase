@@ -34,21 +34,21 @@ pub mod plugin;
 pub(crate) mod test_utils;
 
 // Re-export core types from registry
-pub use registry::{io_registry, IOFactory, IORegistry};
+pub use registry::{IOFactory, IORegistry, io_registry};
 
 // Re-export custom scheme registration (for benchmarks/tests)
 pub use plugin::object_store::{object_store_for_url, register_object_store_scheme};
 
 // Re-export traits and types
 pub use dir::{IOReadDir, IOReadWriteDir, WriteResult};
-pub use file::{read_yaml, write_yaml, IOReadFile, IOReadWriteFile};
+pub use file::{IOReadFile, IOReadWriteFile, read_yaml, write_yaml};
 pub use file_info::FileInfo;
 
 // Re-export ID types from common
 pub use bundlebase_common::{BlockId, ObjectId, ObjectIdAlias};
 
-use object_store::memory::InMemory;
 use object_store::ObjectStore;
+use object_store::memory::InMemory;
 use std::sync::{Arc, OnceLock};
 use url::Url;
 
@@ -170,8 +170,8 @@ mod tests {
     use crate::test_utils::{random_memory_dir, test_config};
 
     #[tokio::test]
-    async fn absolute_file_paths_ignore_base_and_preserve_special_characters(
-    ) -> Result<(), BundlebaseError> {
+    async fn absolute_file_paths_ignore_base_and_preserve_special_characters()
+    -> Result<(), BundlebaseError> {
         let temp = tempfile::tempdir()?;
         let local_base_url =
             Url::from_directory_path(temp.path().join("bundle")).expect("absolute directory URL");

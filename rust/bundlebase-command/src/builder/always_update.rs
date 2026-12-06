@@ -2,11 +2,11 @@
 //!
 //! Registers a persistent update rule AND immediately updates matching rows.
 
-use crate::builder::update::SetAssignment;
 use crate::BundleBuilderCommand;
+use crate::builder::update::SetAssignment;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::AlwaysUpdateOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::AlwaysUpdateOp;
 use bundlebase_common::BundlebaseError;
 use tracing::debug;
 
@@ -148,8 +148,8 @@ impl BundleBuilderCommand for AlwaysUpdateCommand {
 #[cfg(test)]
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_always_update() {

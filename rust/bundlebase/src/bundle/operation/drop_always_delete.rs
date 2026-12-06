@@ -49,10 +49,10 @@ impl Operation for DropAlwaysDeleteOp {
         if rules.is_empty() {
             return Err("No always-delete rules to drop".into());
         }
-        if let Some(wc) = &self.where_clause {
-            if !rules.contains(wc) {
-                return Err(format!("No always-delete rule matches WHERE {}", wc).into());
-            }
+        if let Some(wc) = &self.where_clause
+            && !rules.contains(wc)
+        {
+            return Err(format!("No always-delete rule matches WHERE {}", wc).into());
         }
         Ok(())
     }

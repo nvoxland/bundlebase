@@ -3,7 +3,7 @@
 //! Generates data files on first use and caches them to `benches/data/`.
 //! Returns file:// URLs that can be used directly with `attach()`.
 
-use crate::data_generator::{generate_batch, generate_lookup_batch, BenchmarkDataConfig};
+use crate::data_generator::{BenchmarkDataConfig, generate_batch, generate_lookup_batch};
 use arrow::array::RecordBatch;
 use parquet::arrow::ArrowWriter;
 use std::path::{Path, PathBuf};

@@ -35,16 +35,16 @@ impl ConfigProvider for TestConfigProvider {
         if let Some(v) = values.get(&(scope.as_str().to_string(), key.key.to_string())) {
             return Ok(Some(v.clone()));
         }
-        if key.scope.matches(scope) {
-            if let Some(v) = values.get(&(key.scope.name.to_string(), key.key.to_string())) {
-                return Ok(Some(v.clone()));
-            }
+        if key.scope.matches(scope)
+            && let Some(v) = values.get(&(key.scope.name.to_string(), key.key.to_string()))
+        {
+            return Ok(Some(v.clone()));
         }
         // Check key defaults
-        if key.scope.matches(scope) {
-            if let Some(v) = key.resolve_default() {
-                return Ok(Some(v));
-            }
+        if key.scope.matches(scope)
+            && let Some(v) = key.resolve_default()
+        {
+            return Ok(Some(v));
         }
         Ok(None)
     }

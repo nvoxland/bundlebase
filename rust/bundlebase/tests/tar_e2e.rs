@@ -1,7 +1,7 @@
 mod common;
+use bundlebase::Bundle;
 use bundlebase::bundle::{BundleBuilder, BundleFacade};
 use bundlebase::test_utils::{random_memory_url, test_datafile};
-use bundlebase::Bundle;
 use bundlebase_command::BundleBuilderExt;
 use bundlebase_index::IndexType;
 use tempfile::TempDir;

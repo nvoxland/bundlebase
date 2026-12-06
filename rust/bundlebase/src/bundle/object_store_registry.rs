@@ -6,8 +6,8 @@
 //! answers an unknown URL by building the store through `bundlebase-io`, with
 //! the bundle's own configuration (credentials, endpoint, region).
 
-use crate::io::object_store_for_url;
 use crate::ConfigProvider;
+use crate::io::object_store_for_url;
 use datafusion::error::{DataFusionError, Result};
 use datafusion::execution::object_store::{DefaultObjectStoreRegistry, ObjectStoreRegistry};
 use object_store::ObjectStore;

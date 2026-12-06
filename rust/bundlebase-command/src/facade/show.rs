@@ -8,8 +8,8 @@
 use crate::response::OutputShape;
 use crate::{BundleFacadeCommand, CommandParsing, Rule};
 use arrow::datatypes::{Schema, SchemaRef};
-use bundlebase::BundleFacade;
 use bundlebase::BUNDLE_INFO_SCHEMA;
+use bundlebase::BundleFacade;
 use bundlebase_common::BundlebaseError;
 use datafusion::execution::SendableRecordBatchStream;
 use std::sync::Arc;
@@ -145,8 +145,8 @@ impl BundleFacadeCommand for ShowReportsCommand {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod tests {
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_show_history() {

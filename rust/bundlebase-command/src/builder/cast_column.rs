@@ -1,13 +1,13 @@
 //! CastColumn command implementation.
 
-use crate::parser::{extract_identifier, quote_identifier};
 use crate::BundleBuilderCommand;
+use crate::parser::{extract_identifier, quote_identifier};
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::CastColumnOp;
-use bundlebase::bundle::BundleFacade;
 use bundlebase::BundleBuilder;
-use bundlebase_common::arrow_types::parse_arrow_type_name;
+use bundlebase::bundle::BundleFacade;
+use bundlebase::bundle::operation::CastColumnOp;
 use bundlebase_common::BundlebaseError;
+use bundlebase_common::arrow_types::parse_arrow_type_name;
 use futures::StreamExt;
 
 /// Command to cast a column to a different data type.

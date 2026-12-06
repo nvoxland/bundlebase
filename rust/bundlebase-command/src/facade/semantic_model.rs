@@ -84,7 +84,7 @@ impl BundleFacadeCommand for ExportSemanticModelCommand {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{parser::parse_command, BundleCommand};
+    use crate::{BundleCommand, parser::parse_command};
 
     #[test]
     fn semantic_reads_are_facade_commands() -> Result<(), BundlebaseError> {

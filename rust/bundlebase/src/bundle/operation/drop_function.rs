@@ -34,15 +34,15 @@ impl DropFunctionOp {
                 if e.name != name {
                     return false;
                 }
-                if let Some(p) = platform {
-                    if &e.platform != p {
-                        return false;
-                    }
+                if let Some(p) = platform
+                    && &e.platform != p
+                {
+                    return false;
                 }
-                if let Some(types) = input_types {
-                    if e.input_types != types {
-                        return false;
-                    }
+                if let Some(types) = input_types
+                    && e.input_types != types
+                {
+                    return false;
                 }
                 true
             })
@@ -98,10 +98,10 @@ impl Operation for DropFunctionOp {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+    use crate::NamespacedName;
     use crate::bundle::function_entry::{FunctionEntry, FunctionKind};
     use crate::platform::Platform;
     use crate::udf::UdfRuntime;
-    use crate::NamespacedName;
     use arrow::datatypes::DataType;
 
     #[test]

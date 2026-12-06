@@ -378,10 +378,10 @@ impl NativePythonBridge for PyNativeBridge {
                 return Ok(Some(url_str));
             }
 
-            if let Ok(url) = result.getattr("url") {
-                if let Ok(url_str) = url.extract::<String>() {
-                    return Ok(Some(url_str));
-                }
+            if let Ok(url) = result.getattr("url")
+                && let Ok(url_str) = url.extract::<String>()
+            {
+                return Ok(Some(url_str));
             }
 
             Ok(None)

@@ -1,17 +1,17 @@
-use crate::layout_cache::load_layout_cached;
-use crate::page_map::{resolve_row_numbers_to_byte_offsets, PageMap};
-use crate::plugin::file_reader::{FileFormatConfig, FilePlugin, FileReader};
-use crate::plugin::ReaderPlugin;
 use crate::DataContext;
+use crate::layout_cache::load_layout_cached;
+use crate::page_map::{PageMap, resolve_row_numbers_to_byte_offsets};
+use crate::plugin::ReaderPlugin;
+use crate::plugin::file_reader::{FileFormatConfig, FilePlugin, FileReader};
 use crate::{BlockId, DataReader, LineOrientedFormat, PageMapDataSource, RowId};
 use arrow::datatypes::SchemaRef;
 use async_trait::async_trait;
 use bundlebase_common::BundlebaseError;
-use bundlebase_io::plugin::object_store::ObjectStoreFile;
 use bundlebase_io::IOReadWriteDir;
+use bundlebase_io::plugin::object_store::ObjectStoreFile;
 use datafusion::common::{DataFusionError, Statistics};
-use datafusion::datasource::file_format::json::JsonFormat;
 use datafusion::datasource::file_format::FileFormat;
+use datafusion::datasource::file_format::json::JsonFormat;
 use datafusion::datasource::physical_plan::{FileSource, JsonSource};
 use datafusion::datasource::source::DataSource;
 use datafusion::logical_expr::Expr;
@@ -182,17 +182,15 @@ impl DataReader for JsonlReader {
         while let Some(chunk) = stream.next().await {
             let chunk = chunk.map_err(|e| Box::new(e) as BundlebaseError)?;
             // Validate the file is JSONL (one object per line), not a JSON array.
-            if !saw_non_ws {
-                if let Some(first) = chunk.iter().find(|b| !b.is_ascii_whitespace()) {
-                    saw_non_ws = true;
-                    if *first == b'[' {
-                        return Err(BundlebaseError::from(format!(
-                            "File '{}' contains a JSON array, not JSON Lines. \
+            if !saw_non_ws && let Some(first) = chunk.iter().find(|b| !b.is_ascii_whitespace()) {
+                saw_non_ws = true;
+                if *first == b'[' {
+                    return Err(BundlebaseError::from(format!(
+                        "File '{}' contains a JSON array, not JSON Lines. \
                              Use a connector with SAVE AS PARQUET to convert JSON arrays, \
                              or convert the file to JSONL format (one JSON object per line).",
-                            self.inner.url()
-                        )));
-                    }
+                        self.inner.url()
+                    )));
                 }
             }
             pending.extend_from_slice(&chunk);
@@ -505,33 +503,29 @@ impl DataReader for JsonlReader {
                 }
             }
 
-            if is_increasing {
-                if let Some(upper) = extract_upper_bound(&filter.predicate) {
-                    let mut past_range = false;
-                    for (page_idx, page_stat) in col_stats.page_stats.iter().enumerate() {
-                        if past_range {
-                            include[page_idx] = false;
-                        } else if let Some(ref pmin) = page_stat.min {
-                            if is_value_above_bound(&upper, pmin) {
-                                include[page_idx] = false;
-                                past_range = true;
-                            }
-                        }
+            if is_increasing && let Some(upper) = extract_upper_bound(&filter.predicate) {
+                let mut past_range = false;
+                for (page_idx, page_stat) in col_stats.page_stats.iter().enumerate() {
+                    if past_range {
+                        include[page_idx] = false;
+                    } else if let Some(ref pmin) = page_stat.min
+                        && is_value_above_bound(&upper, pmin)
+                    {
+                        include[page_idx] = false;
+                        past_range = true;
                     }
                 }
             }
-            if is_decreasing {
-                if let Some(lower) = extract_lower_bound(&filter.predicate) {
-                    let mut past_range = false;
-                    for (page_idx, page_stat) in col_stats.page_stats.iter().enumerate() {
-                        if past_range {
-                            include[page_idx] = false;
-                        } else if let Some(ref pmax) = page_stat.max {
-                            if is_value_below_bound(&lower, pmax) {
-                                include[page_idx] = false;
-                                past_range = true;
-                            }
-                        }
+            if is_decreasing && let Some(lower) = extract_lower_bound(&filter.predicate) {
+                let mut past_range = false;
+                for (page_idx, page_stat) in col_stats.page_stats.iter().enumerate() {
+                    if past_range {
+                        include[page_idx] = false;
+                    } else if let Some(ref pmax) = page_stat.max
+                        && is_value_below_bound(&lower, pmax)
+                    {
+                        include[page_idx] = false;
+                        past_range = true;
                     }
                 }
             }
@@ -544,7 +538,7 @@ impl DataReader for JsonlReader {
         let included: Vec<usize> = include
             .iter()
             .enumerate()
-            .filter(|(_, &inc)| inc)
+            .filter(|&(_, &inc)| inc)
             .map(|(i, _)| i)
             .collect();
 
@@ -582,7 +576,7 @@ mod tests {
     use super::*;
     use crate::plugin::ReaderPlugin;
     use crate::test_utils::{test_context, test_datafile};
-    use arrow::array::{downcast_array, Array, StringArray};
+    use arrow::array::{Array, StringArray, downcast_array};
     use datafusion::common::stats::Precision;
     use futures::stream::StreamExt;
 
@@ -942,8 +936,8 @@ mod tests {
 
     /// Index-path reads must include the final line of a file with no trailing newline.
     #[tokio::test]
-    async fn test_index_read_includes_final_line_without_trailing_newline(
-    ) -> Result<(), BundlebaseError> {
+    async fn test_index_read_includes_final_line_without_trailing_newline()
+    -> Result<(), BundlebaseError> {
         let content = "{\"id\":\"0\"}\n{\"id\":\"1\"}\n{\"id\":\"2\"}";
         write_jsonl("memory:///test_no_trailing_newline/data.jsonl", content).await?;
 
@@ -1008,8 +1002,8 @@ mod tests {
     /// full-scan path does, instead of silently reading the changed file.
     #[tokio::test]
     async fn test_index_read_validates_file_version() -> Result<(), BundlebaseError> {
-        use bundlebase_io::file::IOReadWriteFile;
         use bundlebase_io::IOReadFile;
+        use bundlebase_io::file::IOReadWriteFile;
 
         let file = write_jsonl(
             "memory:///test_jsonl_version/data.jsonl",

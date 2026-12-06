@@ -34,14 +34,14 @@ mod throttled_store;
 
 use bench_data::Format;
 use bench_helpers::{create_runtime, fresh_local_dir};
-use bundlebase::bundle::operation::FilterOp;
 use bundlebase::bundle::BundleFacade;
+use bundlebase::bundle::operation::FilterOp;
 use bundlebase::{Bundle, BundleBuilder};
 use bundlebase_command::BundleBuilderExt;
 use bundlebase_command::BundleFacadeCommandExt;
 use bundlebase_common::BundlebaseError;
-use criterion::{criterion_group, BenchmarkId, Criterion};
-use data_generator::{SCALE_100K, SCALE_10K};
+use criterion::{BenchmarkId, Criterion, criterion_group};
+use data_generator::{SCALE_10K, SCALE_100K};
 use futures::StreamExt;
 use std::sync::Arc;
 use std::time::Duration;
@@ -211,10 +211,8 @@ async fn build_edited_bundle(
 ) -> (String, Arc<Bundle>) {
     let t = std::time::Instant::now();
     let mut data_url = bench_data::get_data_url(rows, format);
-    if throttle_source {
-        if let Some(path) = data_url.strip_prefix("file://") {
-            data_url = format!("throttle://{path}");
-        }
+    if throttle_source && let Some(path) = data_url.strip_prefix("file://") {
+        data_url = format!("throttle://{path}");
     }
     let dir_url = fresh_local_dir("ab");
     let b = BundleBuilder::create(&dir_url, None)

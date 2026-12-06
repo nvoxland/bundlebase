@@ -115,7 +115,7 @@ await c.commit("Cleaned customer data")
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| **Rust** | 2021 Edition | Core library implementation, performance-critical code |
+| **Rust** | 2024 Edition | Core library implementation, performance-critical code |
 | **DataFusion** | v53 | SQL query engine and execution framework |
 | **Apache Arrow** | v58 | Columnar data format, zero-copy data sharing |
 | **PyO3** | v0.28 | Python bindings and FFI layer |

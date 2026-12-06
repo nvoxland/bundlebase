@@ -292,7 +292,7 @@ impl BundleBuilderCommand for AlterDatasetCommand {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{parser::parse_command, BundleCommand};
+    use crate::{BundleCommand, parser::parse_command};
 
     #[test]
     fn semantic_alter_round_trips() -> Result<(), BundlebaseError> {

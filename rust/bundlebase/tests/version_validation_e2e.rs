@@ -4,9 +4,9 @@
 //! - Queries fail when source files have changed since the bundle was created
 //! - Queries succeed when source files remain unchanged
 
+use bundlebase::Bundle;
 use bundlebase::bundle::{BundleFacade, JoinTypeOption};
 use bundlebase::test_utils::{random_memory_dir, random_memory_url, test_datafile};
-use bundlebase::Bundle;
 use bundlebase_command::BundleBuilderExt;
 use bundlebase_common::BundlebaseError;
 use bundlebase_io::IOReadWriteFile;
@@ -325,8 +325,8 @@ async fn test_narrow_projection_hot_block_promotion() -> Result<(), BundlebaseEr
 }
 
 /// A committed source bundle. Returns its builder and its `bundle+` location.
-async fn source_bundle(
-) -> Result<(std::sync::Arc<bundlebase::BundleBuilder>, String), BundlebaseError> {
+async fn source_bundle()
+-> Result<(std::sync::Arc<bundlebase::BundleBuilder>, String), BundlebaseError> {
     let url = random_memory_url();
     let source = bundlebase::BundleBuilder::create(url.as_str(), None).await?;
     source

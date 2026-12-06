@@ -2,8 +2,8 @@ mod bundle_view_table;
 
 pub use bundle_view_table::BundleViewTable;
 
-use crate::bundle::BundleFacade;
 use crate::BundlebaseError;
+use crate::bundle::BundleFacade;
 use datafusion::prelude::SessionContext;
 use std::sync::{OnceLock, Weak};
 

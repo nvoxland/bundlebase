@@ -1,10 +1,10 @@
 //! DetachBlock command implementation.
 
-use crate::parser::{escape_string, extract_string_content};
 use crate::BundleBuilderCommand;
+use crate::parser::{escape_string, extract_string_content};
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::DetachBlockOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::DetachBlockOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to detach a data block from the bundle by its location.
@@ -62,9 +62,9 @@ impl BundleBuilderCommand for DetachBlockCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_detach() {

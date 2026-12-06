@@ -16,11 +16,11 @@
 //! ```
 
 use crate::bundle::bundle_schema;
-use crate::bundle::{resolve_cast_ops, AnyOperation, BundleFacade, Operation, Pack};
+use crate::bundle::{AnyOperation, BundleFacade, Operation, Pack, resolve_cast_ops};
 use crate::data::{BlockId, ObjectId, ObjectIdAlias, RowId};
 use crate::index::IndexDefinition;
-use crate::io::plugin::object_store::ObjectStoreFile;
 use crate::io::IOReadFile;
+use crate::io::plugin::object_store::ObjectStoreFile;
 use arrow::array::{Float64Array, RecordBatch, UInt64Array};
 use arrow::compute;
 use arrow_schema::{DataType, Field, Schema, SchemaRef};
@@ -28,18 +28,18 @@ use async_trait::async_trait;
 use datafusion::catalog::streaming::StreamingTable;
 use datafusion::catalog::{Session, TableFunctionImpl, TableProvider};
 use datafusion::common::tree_node::TreeNodeRecursion;
-use datafusion::common::{project_schema, Statistics};
-use datafusion::datasource::source::{DataSource, DataSourceExec};
+use datafusion::common::{Statistics, project_schema};
 use datafusion::datasource::TableType;
+use datafusion::datasource::source::{DataSource, DataSourceExec};
 use datafusion::error::DataFusionError;
 use datafusion::execution::{SendableRecordBatchStream, TaskContext};
 use datafusion::logical_expr::{Expr, TableProviderFilterPushDown};
-use datafusion::physical_expr::projection::ProjectionExprs;
 use datafusion::physical_expr::PhysicalExpr;
+use datafusion::physical_expr::projection::ProjectionExprs;
 use datafusion::physical_expr::{EquivalenceProperties, Partitioning};
+use datafusion::physical_plan::ExecutionPlan;
 use datafusion::physical_plan::stream::RecordBatchStreamAdapter;
 use datafusion::physical_plan::streaming::PartitionStream;
-use datafusion::physical_plan::ExecutionPlan;
 use datafusion::prelude::{SessionConfig, SessionContext};
 use futures::stream::{self, StreamExt};
 use std::collections::{HashMap, HashSet};
@@ -853,10 +853,10 @@ impl SearchDataSource {
         let mut blocks_to_scan: Vec<(Arc<crate::bundle::DataBlock>, u16)> = Vec::new();
         for pack in self.packs.values() {
             for block in pack.blocks() {
-                if let Some(&ref_idx) = block_id_to_ref.get(block.id()) {
-                    if matching_block_refs.contains(&ref_idx) {
-                        blocks_to_scan.push((block.clone(), ref_idx));
-                    }
+                if let Some(&ref_idx) = block_id_to_ref.get(block.id())
+                    && matching_block_refs.contains(&ref_idx)
+                {
+                    blocks_to_scan.push((block.clone(), ref_idx));
                 }
             }
         }

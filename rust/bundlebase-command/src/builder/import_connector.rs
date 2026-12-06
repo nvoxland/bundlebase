@@ -1,15 +1,15 @@
 //! ImportConnector command implementation.
 
+use crate::BundleBuilderCommand;
 use crate::parser::extract_identifier;
 use crate::parser::{escape_string, extract_string_content};
-use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::ImportConnectorOp;
 use bundlebase::BundleBuilder;
 use bundlebase::BundleFacade;
-use bundlebase_common::system_config::is_external_code_allowed;
+use bundlebase::bundle::operation::ImportConnectorOp;
 use bundlebase_common::BundlebaseError;
 use bundlebase_common::Platform;
+use bundlebase_common::system_config::is_external_code_allowed;
 use bundlebase_connector::plugin::ffi::{verify_shared_lib_connector, verify_shared_lib_header};
 use bundlebase_udf::runtime::UdfRuntime;
 use std::collections::HashMap;
@@ -228,13 +228,13 @@ impl CommandParsing for ImportConnectorCommand {
         // Build the WITH (...) tail. `platform` only applies to the Single
         // form; `src` applies to any form.
         let mut with_parts: Vec<String> = Vec::new();
-        if let ImportConnectorSource::Single { platform, .. } = &self.source {
-            if *platform != Platform::any() {
-                with_parts.push(format!(
-                    "platform = {}",
-                    escape_string(&platform.to_string())
-                ));
-            }
+        if let ImportConnectorSource::Single { platform, .. } = &self.source
+            && *platform != Platform::any()
+        {
+            with_parts.push(format!(
+                "platform = {}",
+                escape_string(&platform.to_string())
+            ));
         }
         if let Some(src) = &self.src {
             with_parts.push(format!("src = {}", escape_string(src)));
@@ -560,10 +560,10 @@ fn expand_glob_pattern(pattern: &str) -> Result<Vec<(Platform, String)>, Bundleb
         let arch_val = arch.unwrap_or_else(|| "*".to_string());
 
         // {ext} must be valid for the captured os if both are present.
-        if let (Some(e), Some(o)) = (ext.as_ref(), Some(&os_val)) {
-            if !ext_matches_os(e, o) {
-                continue;
-            }
+        if let (Some(e), Some(o)) = (ext.as_ref(), Some(&os_val))
+            && !ext_matches_os(e, o)
+        {
+            continue;
         }
 
         let plat: Platform = format!("{}/{}", os_val, arch_val).parse()?;
@@ -631,9 +631,9 @@ fn ext_matches_os(ext: &str, os: &str) -> bool {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
     use bundlebase_common::Platform;
 
     #[test]

@@ -1,6 +1,6 @@
+use crate::bundle::BundleBuilder;
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::operation::Operation;
-use crate::bundle::BundleBuilder;
 use crate::data::BlockId;
 use crate::{Bundle, BundlebaseError};
 use datafusion::common::DataFusionError;
@@ -73,13 +73,12 @@ impl Operation for DetachBlockOp {
 
     async fn apply(&self, bundle: &Bundle) -> Result<(), DataFusionError> {
         // Look up block's source info before removing
-        if let Some(block) = bundle.find_block(&self.id) {
-            if let Some(source_info) = block.source_info() {
-                if let Some(source) = bundle.get_source(&source_info.id) {
-                    for batched_source in &source_info.batch_sources {
-                        source.remove_attached_file(&batched_source.location);
-                    }
-                }
+        if let Some(block) = bundle.find_block(&self.id)
+            && let Some(source_info) = block.source_info()
+            && let Some(source) = bundle.get_source(&source_info.id)
+        {
+            for batched_source in &source_info.batch_sources {
+                source.remove_attached_file(&batched_source.location);
             }
         }
 

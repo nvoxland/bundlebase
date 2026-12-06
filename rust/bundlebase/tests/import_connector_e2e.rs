@@ -518,8 +518,8 @@ async fn test_import_connector_ffi_into_tar_bundle_rejected() -> Result<(), Bund
 /// not run an IPC connector to verify it, matching the FFI header-only check.
 #[cfg(unix)]
 #[tokio::test]
-async fn test_import_ipc_connector_does_not_run_code_when_external_code_disabled(
-) -> Result<(), BundlebaseError> {
+async fn test_import_ipc_connector_does_not_run_code_when_external_code_disabled()
+-> Result<(), BundlebaseError> {
     use std::os::unix::fs::PermissionsExt;
     init();
     let dir = tempfile::tempdir().unwrap();

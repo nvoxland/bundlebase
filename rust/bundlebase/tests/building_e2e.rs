@@ -1,4 +1,4 @@
-use bundlebase::bundle::{AnyOperation, BundleFacade, InitCommit, INIT_FILENAME, META_DIR};
+use bundlebase::bundle::{AnyOperation, BundleFacade, INIT_FILENAME, InitCommit, META_DIR};
 use bundlebase::test_utils::{random_memory_dir, random_memory_url, test_datafile};
 use bundlebase::{Bundle, BundleConfig};
 use bundlebase_command::BundleBuilderExt;

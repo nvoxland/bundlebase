@@ -8,7 +8,7 @@ use crate::registry::IOFactory;
 use crate::{BundlebaseError, ConfigProvider};
 use crate::{FileInfo, IOReadDir, IOReadFile, IOReadWriteFile};
 use async_trait::async_trait;
-use bundlebase_common::{config_keys, config_scopes, ConfigKey, ConfigScope};
+use bundlebase_common::{ConfigKey, ConfigScope, config_keys, config_scopes};
 use bytes::Bytes;
 use futures::stream::BoxStream;
 use log::debug;
@@ -363,11 +363,11 @@ impl FtpDir {
                 Err(_) => {
                     // Might be a directory, try to list it
                     let sub_result: Result<Vec<String>, _> = stream.nlst(Some(&full_path)).await;
-                    if let Ok(sub_entries) = sub_result {
-                        if !sub_entries.is_empty() {
-                            Box::pin(self.list_files_recursive_internal(stream, &full_path, files))
-                                .await?;
-                        }
+                    if let Ok(sub_entries) = sub_result
+                        && !sub_entries.is_empty()
+                    {
+                        Box::pin(self.list_files_recursive_internal(stream, &full_path, files))
+                            .await?;
                     }
                 }
             }
@@ -516,10 +516,12 @@ mod tests {
         let url = Url::parse("ftp://ftp.example.com").unwrap();
         let result = parse_ftp_url(&url);
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("must include a path"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("must include a path")
+        );
     }
 
     #[test]

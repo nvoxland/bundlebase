@@ -443,11 +443,11 @@ impl PyBundleBuilder {
         member: Option<String>,
         py: Python<'py>,
     ) -> PyResult<Bound<'py, PyAny>> {
+        use bundlebase_command::BundleCommand;
         use bundlebase_command::builder::{
             AlterColumnCommand, AlterDatasetCommand, AlterMetricCommand, AlterSemanticModelCommand,
             SemanticPropertyChange,
         };
-        use bundlebase_command::BundleCommand;
         let change = SemanticPropertyChange::AiContext {
             member,
             value: context.map(super::semantic::value_from_py).transpose()?,
@@ -466,7 +466,7 @@ impl PyBundleBuilder {
             _ => {
                 return Err(to_py_error(
                     "target must be model/dataset without name, or column/metric with name",
-                ))
+                ));
             }
         };
         super::semantic::mutate(py, self.inner.clone(), command)
@@ -951,9 +951,9 @@ impl PyBundleBuilder {
                         "full" => JoinTypeOption::Full,
                         _ => {
                             return Err(to_py_error(format!(
-                                    "'{}' is not a valid join type. Valid options: Inner, Left, Right, Full",
-                                    jt
-                                )));
+                                "'{}' is not a valid join type. Valid options: Inner, Left, Right, Full",
+                                jt
+                            )));
                         }
                     }
                 }

@@ -3,8 +3,8 @@
 //   cargo build --release --example profile_query -p bundlebase \
 //       --config 'profile.release.strip="none"' --config 'profile.release.debug=true'
 //   samply record target/maturin/release/examples/profile_query <bundle_path> "<sql>" <iters>
-use bundlebase::bundle::BundleFacade;
 use bundlebase::BundlebaseError;
+use bundlebase::bundle::BundleFacade;
 use futures::StreamExt;
 use std::time::Instant;
 

@@ -7,8 +7,8 @@
 use crate::response::OutputShape;
 use crate::{BundleFacadeCommand, CommandParsing, Rule};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
-use bundlebase::bundle_config::Scope;
 use bundlebase::BundleFacade;
+use bundlebase::bundle_config::Scope;
 use bundlebase_common::BundlebaseError;
 use log::info;
 use std::sync::Arc;
@@ -138,9 +138,9 @@ impl BundleFacadeCommand for SetConfigCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_set_config_without_for_fails() {

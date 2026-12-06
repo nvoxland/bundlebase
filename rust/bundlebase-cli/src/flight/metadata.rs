@@ -12,7 +12,7 @@ use arrow_flight::sql::{
 };
 use arrow_flight::{FlightDescriptor, FlightEndpoint, FlightInfo, Ticket};
 use arrow_flight::{IpcMessage, SchemaAsIpc};
-use bundlebase::{catalog_tables, BUNDLE_INFO_SCHEMA, DEFAULT_SCHEMA};
+use bundlebase::{BUNDLE_INFO_SCHEMA, DEFAULT_SCHEMA, catalog_tables};
 use bytes::Bytes;
 use futures::TryStreamExt;
 use once_cell::sync::Lazy;
@@ -428,24 +428,24 @@ pub fn do_get_tables(
         .into_iter()
         .filter(|(schema_name, table_name, table_type)| {
             // Filter by catalog (if specified)
-            if let Some(ref catalog) = cmd.catalog {
-                if catalog != catalog_name {
-                    return false;
-                }
+            if let Some(ref catalog) = cmd.catalog
+                && catalog != catalog_name
+            {
+                return false;
             }
 
             // Filter by schema pattern (if specified)
-            if let Some(ref pattern) = cmd.db_schema_filter_pattern {
-                if !matches_sql_pattern(pattern, schema_name) {
-                    return false;
-                }
+            if let Some(ref pattern) = cmd.db_schema_filter_pattern
+                && !matches_sql_pattern(pattern, schema_name)
+            {
+                return false;
             }
 
             // Filter by table name pattern (if specified)
-            if let Some(ref pattern) = cmd.table_name_filter_pattern {
-                if !matches_sql_pattern(pattern, table_name) {
-                    return false;
-                }
+            if let Some(ref pattern) = cmd.table_name_filter_pattern
+                && !matches_sql_pattern(pattern, table_name)
+            {
+                return false;
             }
 
             // Filter by table types (if specified)

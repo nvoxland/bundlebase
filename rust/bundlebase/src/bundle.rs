@@ -17,12 +17,12 @@ pub mod semantic_model;
 pub mod semantic_state;
 mod source;
 pub mod connector_entry {
-    pub use bundlebase_udf::{parse_connector_name, resolve_connector, ConnectorEntry};
+    pub use bundlebase_udf::{ConnectorEntry, parse_connector_name, resolve_connector};
 }
 pub mod function_entry {
     pub use bundlebase_udf::{
-        internal_function_name, parse_function_name, validate_kind_consistency, FunctionEntry,
-        FunctionKind, FunctionRegistry,
+        FunctionEntry, FunctionKind, FunctionRegistry, internal_function_name, parse_function_name,
+        validate_kind_consistency,
     };
 }
 pub mod deleted_row_filter;
@@ -53,18 +53,18 @@ pub use crate::udf::UdfRuntime;
 pub use builder::BundleBuilder;
 pub use builder::BundleStatus;
 pub use bundlebase_common::command_response::{CommandResponse, OutputShape};
-pub use commit::{manifest_version, BundleCommit, CommitHistory};
+pub use commit::{BundleCommit, CommitHistory, manifest_version};
 pub use connector_entry::ConnectorEntry;
 pub use data_block::DataBlock;
 pub use facade::{BundleFacade, ColumnQuality, DataQualityReport};
 pub use function_entry::{
-    validate_kind_consistency, FunctionEntry, FunctionKind, FunctionRegistry,
+    FunctionEntry, FunctionKind, FunctionRegistry, validate_kind_consistency,
 };
 pub use indexed_blocks::IndexedBlocks;
-pub use init::{InitCommit, INIT_FILENAME};
+pub use init::{INIT_FILENAME, InitCommit};
 pub use operation::{
-    resolve_cast_ops, AnyOperation, BundleChange, CreateSourceOp, EmptyContext, ExpectedColumn,
-    Operation,
+    AnyOperation, BundleChange, CreateSourceOp, EmptyContext, ExpectedColumn, Operation,
+    resolve_cast_ops,
 };
 pub use pack::JoinTypeOption;
 pub use pack::Pack;
@@ -72,6 +72,7 @@ pub use source::Source;
 use std::collections::{HashMap, HashSet};
 pub use verification::{FileVerificationResult, VerificationResults};
 
+use crate::ConfigProvider;
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::operation::UpdateVersionOp;
 use crate::bundle_config::PassedBundleConfig;
@@ -82,12 +83,11 @@ use crate::index::IndexDefinition;
 use crate::index::SearchTableFunction;
 use crate::io::readable_file_from_path;
 use crate::io::{
-    read_yaml, readable_file_from_url, writable_dir_from_str, writable_dir_from_url, DataStorage,
-    IOReadWriteDir, EMPTY_URL,
+    DataStorage, EMPTY_URL, IOReadWriteDir, read_yaml, readable_file_from_url,
+    writable_dir_from_str, writable_dir_from_url,
 };
 use crate::object_id::ColumnId;
 use crate::source::ConnectorRegistry;
-use crate::ConfigProvider;
 use crate::{BundleConfig, BundlebaseError};
 use arrow_schema::SchemaRef;
 use async_trait::async_trait;
@@ -855,10 +855,10 @@ async fn resolve_attach_sidecars(
                 if a.schema_cache.is_none() {
                     a.schema_cache = path_to_schema.get(&a.schema).cloned();
                 }
-                if a.column_ids_cache.is_empty() {
-                    if let Some(ids) = path_to_column_ids.get(&a.column_ids) {
-                        a.column_ids_cache = ids.clone();
-                    }
+                if a.column_ids_cache.is_empty()
+                    && let Some(ids) = path_to_column_ids.get(&a.column_ids)
+                {
+                    a.column_ids_cache = ids.clone();
                 }
             }
         }
@@ -958,24 +958,24 @@ impl Bundle {
         }
 
         // Check compatibility
-        if let Some(min) = min_version {
-            if current < min {
-                return Err(format!(
-                    "This bundle requires bundlebase >= {}.{}, but current version is {}",
-                    min.0, min.1, current_str
-                )
-                .into());
-            }
+        if let Some(min) = min_version
+            && current < min
+        {
+            return Err(format!(
+                "This bundle requires bundlebase >= {}.{}, but current version is {}",
+                min.0, min.1, current_str
+            )
+            .into());
         }
-        if let Some(max) = max_version {
-            if current > max {
-                return Err(format!(
-                    "This bundle requires bundlebase <= {}.{}, but current version is {}. \
+        if let Some(max) = max_version
+            && current > max
+        {
+            return Err(format!(
+                "This bundle requires bundlebase <= {}.{}, but current version is {}. \
                      Run `bundlebase upgrade-bundle` to update.",
-                    max.0, max.1, current_str
-                )
-                .into());
-            }
+                max.0, max.1, current_str
+            )
+            .into());
         }
 
         Ok(())
@@ -1262,17 +1262,14 @@ impl Bundle {
         // Add join pack's column names from AttachBlock operations targeting this pack
         let ops = self.operations.read().clone();
         for op in &ops {
-            if let AnyOperation::AttachBlock(attach) = op {
-                if &attach.pack == pack.id() {
-                    if let Some(schema) = &attach.schema_cache {
-                        for (field, col_id) in
-                            schema.fields().iter().zip(attach.column_ids_cache.iter())
-                        {
-                            combined_names
-                                .entry(*col_id)
-                                .or_insert_with(|| field.name().clone());
-                        }
-                    }
+            if let AnyOperation::AttachBlock(attach) = op
+                && &attach.pack == pack.id()
+                && let Some(schema) = &attach.schema_cache
+            {
+                for (field, col_id) in schema.fields().iter().zip(attach.column_ids_cache.iter()) {
+                    combined_names
+                        .entry(*col_id)
+                        .or_insert_with(|| field.name().clone());
                 }
             }
         }
@@ -1579,10 +1576,10 @@ impl Bundle {
         block: &VersionedBlockId,
     ) -> Option<Arc<IndexedBlocks>> {
         for index in self.indexes.read().iter() {
-            if index.column_ids().contains(column_id) {
-                if let Some(indexed_blocks) = index.indexed_blocks(block) {
-                    return Some(indexed_blocks);
-                }
+            if index.column_ids().contains(column_id)
+                && let Some(indexed_blocks) = index.indexed_blocks(block)
+            {
+                return Some(indexed_blocks);
             }
         }
         None
@@ -1798,8 +1795,8 @@ impl Bundle {
 
     /// Verify an index file exists.
     async fn verify_index_exists(&self, path: &str) -> FileVerificationResult {
-        use crate::io::plugin::object_store::ObjectStoreFile;
         use crate::io::IOReadFile;
+        use crate::io::plugin::object_store::ObjectStoreFile;
 
         match ObjectStoreFile::from_str(path, self.data_dir().as_ref(), self.config()) {
             Ok(file) => match file.exists().await {
@@ -1989,10 +1986,11 @@ impl BundleFacade for Bundle {
                 }
                 debug!("Applying to dataframe: {}", op.describe());
                 if let AnyOperation::CreateJoin(create_join) = op {
-                    if let Some(pack) = packs_snapshot.get(&create_join.id) {
-                        if pack.is_join() && !pack.is_empty() {
-                            df = self.dataframe_join(df, pack, &mut bundle_schema).await?;
-                        }
+                    if let Some(pack) = packs_snapshot.get(&create_join.id)
+                        && pack.is_join()
+                        && !pack.is_empty()
+                    {
+                        df = self.dataframe_join(df, pack, &mut bundle_schema).await?;
                     }
                 } else {
                     df = op
@@ -2116,8 +2114,8 @@ impl BundleFacade for Bundle {
     }
 
     async fn export_tar(&self, tar_path: &str, gzip: bool) -> Result<String, BundlebaseError> {
-        use flate2::write::GzEncoder;
         use flate2::Compression;
+        use flate2::write::GzEncoder;
         use futures::StreamExt;
         use std::fs::File;
         use tar::{Builder, Header};
@@ -2603,7 +2601,7 @@ mod tests {
         facade: std::sync::Weak<dyn crate::bundle::BundleFacade>,
     ) -> Result<(), crate::BundlebaseError> {
         use crate::catalog::{
-            BundleViewTable, BUNDLE_INFO_SCHEMA, BUNDLE_TABLE, CATALOG_NAME, DEFAULT_SCHEMA,
+            BUNDLE_INFO_SCHEMA, BUNDLE_TABLE, BundleViewTable, CATALOG_NAME, DEFAULT_SCHEMA,
         };
 
         let catalog = ctx
@@ -2691,17 +2689,21 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_manifest_chain_resumes_full_digest_and_ignores_pending(
-    ) -> Result<(), BundlebaseError> {
+    async fn test_manifest_chain_resumes_full_digest_and_ignores_pending()
+    -> Result<(), BundlebaseError> {
         init();
-        let first = version_test_commit(vec![SetNameOp {
-            name: "first".to_string(),
-        }
-        .into()]);
-        let second = version_test_commit(vec![SetNameOp {
-            name: "second".to_string(),
-        }
-        .into()]);
+        let first = version_test_commit(vec![
+            SetNameOp {
+                name: "first".to_string(),
+            }
+            .into(),
+        ]);
+        let second = version_test_commit(vec![
+            SetNameOp {
+                name: "second".to_string(),
+            }
+            .into(),
+        ]);
         let full = Bundle::empty(None).await?;
         let predicted = Bundle::advance_manifest_head(&full.version_head(), &first)?;
         full.finish_manifest_version(&first);
@@ -2735,8 +2737,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_manifest_chain_records_boundaries_not_commit_metadata(
-    ) -> Result<(), BundlebaseError> {
+    async fn test_manifest_chain_records_boundaries_not_commit_metadata()
+    -> Result<(), BundlebaseError> {
         init();
         let first: AnyOperation = SetNameOp {
             name: "first".to_string(),

@@ -4,8 +4,8 @@
 //! to parse and execute commands, then formats results as JSON.
 
 use bundlebase::BundleFacade;
-use bundlebase_command::parser::quote_identifier;
 use bundlebase_command::OutputShape;
+use bundlebase_command::parser::quote_identifier;
 use bundlebase_common::progress::ProgressScope;
 use serde_json::json;
 use std::sync::Arc;
@@ -647,10 +647,12 @@ mod tests {
         let readonly: Arc<dyn BundleFacade> = bundlebase::Bundle::open(bundle.url().as_str(), None)
             .await
             .expect("open");
-        assert!(apply_semantic_model(&readonly, &document, false)
-            .await
-            .expect_err("read-only write must fail")
-            .contains("read-only"));
+        assert!(
+            apply_semantic_model(&readonly, &document, false)
+                .await
+                .expect_err("read-only write must fail")
+                .contains("read-only")
+        );
     }
 
     #[tokio::test]

@@ -7,7 +7,7 @@ pub mod command_response;
 pub mod content_address;
 pub use content_address::{ContentAddress, ContentCategory, ContentFormat};
 pub mod excel;
-pub use command_response::{single_batch_stream, CommandResponse, OutputShape};
+pub use command_response::{CommandResponse, OutputShape, single_batch_stream};
 pub mod config;
 pub mod connector;
 pub mod data_reader;
@@ -33,8 +33,8 @@ pub use config::{ConfigKey, ConfigProvider, ConfigScope, ConfigSource, Scope};
 pub use namespaced_name::NamespacedName;
 pub use object_id::{BlockId, ColumnId, ObjectId, ObjectIdAlias};
 pub use platform::Platform;
-pub use progress::{get_tracker, set_tracker, with_tracker, ProgressId, ProgressTracker};
-pub use row_id::{boxed_rowid_stream, RowId, RowIdBatch, SendableRowIdBatchStream};
+pub use progress::{ProgressId, ProgressTracker, get_tracker, set_tracker, with_tracker};
+pub use row_id::{RowId, RowIdBatch, SendableRowIdBatchStream, boxed_rowid_stream};
 
 use std::error::Error;
 

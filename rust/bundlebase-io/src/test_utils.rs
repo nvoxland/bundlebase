@@ -1,7 +1,7 @@
 //! Test utilities for the IO crate.
 
 use crate::{
-    get_memory_store, writable_dir_with_store, BundlebaseError, ConfigProvider, IOReadWriteDir,
+    BundlebaseError, ConfigProvider, IOReadWriteDir, get_memory_store, writable_dir_with_store,
 };
 use std::sync::Arc;
 use url::Url;
@@ -43,10 +43,10 @@ impl ConfigProvider for TestConfigProvider {
             return Ok(Some(v.clone()));
         }
         // Try scope prefix (e.g., "ftp" matches "ftp/host/path")
-        if key.scope.matches(scope) {
-            if let Some(v) = values.get(&(key.scope.name.to_string(), key.key.to_string())) {
-                return Ok(Some(v.clone()));
-            }
+        if key.scope.matches(scope)
+            && let Some(v) = values.get(&(key.scope.name.to_string(), key.key.to_string()))
+        {
+            return Ok(Some(v.clone()));
         }
         Ok(None)
     }

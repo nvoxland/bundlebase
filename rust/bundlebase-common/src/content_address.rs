@@ -1,5 +1,5 @@
-use crate::connector::SourceFormat;
 use crate::BundlebaseError;
+use crate::connector::SourceFormat;
 use std::fmt;
 
 /// The general category of a content-addressed file.

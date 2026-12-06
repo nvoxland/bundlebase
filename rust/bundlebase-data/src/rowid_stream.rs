@@ -1,6 +1,6 @@
 use crate::{RowId, RowIdBatch};
-use bundlebase_common::object_id::ObjectIdAlias;
 use bundlebase_common::BundlebaseError;
+use bundlebase_common::object_id::ObjectIdAlias;
 use datafusion::physical_plan::SendableRecordBatchStream;
 use std::pin::Pin;
 use std::task::{Context, Poll};
@@ -48,7 +48,7 @@ impl futures::stream::Stream for RowIdStreamAdapter {
                         None => {
                             return Poll::Ready(Some(Err(
                                 "Row count exceeds u32::MAX (~4 billion rows)".into(),
-                            )))
+                            )));
                         }
                     };
                 }

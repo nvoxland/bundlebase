@@ -164,21 +164,21 @@ pub(crate) async fn verify_ipc_handshake(call_string: &str) -> Result<(), Bundle
         }
         Ok(Ok(_)) => {
             // Got a response — parse it to check for errors (but method_not_found is OK)
-            if let Ok(resp) = serde_json::from_str::<serde_json::Value>(response_line.trim()) {
-                if let Some(err) = resp.get("error") {
-                    let code = err.get("code").and_then(|c| c.as_i64()).unwrap_or(0);
-                    if code != -32601 {
-                        // Not method_not_found — report the error
-                        let message = err
-                            .get("message")
-                            .and_then(|m| m.as_str())
-                            .unwrap_or("unknown error");
-                        return Err(format!(
-                            "Connector verification failed: handshake error (code {}): {}",
-                            code, message
-                        )
-                        .into());
-                    }
+            if let Ok(resp) = serde_json::from_str::<serde_json::Value>(response_line.trim())
+                && let Some(err) = resp.get("error")
+            {
+                let code = err.get("code").and_then(|c| c.as_i64()).unwrap_or(0);
+                if code != -32601 {
+                    // Not method_not_found — report the error
+                    let message = err
+                        .get("message")
+                        .and_then(|m| m.as_str())
+                        .unwrap_or("unknown error");
+                    return Err(format!(
+                        "Connector verification failed: handshake error (code {}): {}",
+                        code, message
+                    )
+                    .into());
                 }
             }
             Ok(())
@@ -249,11 +249,11 @@ mod tests {
         // briefly rather than racing it.
         let mut captured = String::new();
         for _ in 0..100 {
-            if let Ok(c) = std::fs::read_to_string(&capture) {
-                if c.contains("invoke") {
-                    captured = c;
-                    break;
-                }
+            if let Ok(c) = std::fs::read_to_string(&capture)
+                && c.contains("invoke")
+            {
+                captured = c;
+                break;
             }
             std::thread::sleep(std::time::Duration::from_millis(20));
         }

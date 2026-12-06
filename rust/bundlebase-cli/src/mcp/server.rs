@@ -4,14 +4,14 @@
 //! Can start with or without a bundle — use `open_bundle` or `create_bundle` to load one.
 
 use bundlebase::{Bundle, BundleBuilder, BundleFacade};
-use bundlebase_common::progress::run_with_tracker;
 use bundlebase_common::BundlebaseError;
+use bundlebase_common::progress::run_with_tracker;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::schemars;
 use rmcp::service::RequestContext;
 use rmcp::{
-    tool, tool_handler, tool_router, ErrorData as McpError, RoleServer, ServerHandler, ServiceExt,
+    ErrorData as McpError, RoleServer, ServerHandler, ServiceExt, tool, tool_handler, tool_router,
 };
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -730,10 +730,11 @@ mod tests {
         let server = BundlebaseMcpServer::new(bundles);
         let info = server.get_info();
         assert_eq!(info.server_info.name, "bundlebase");
-        assert!(info
-            .instructions
-            .unwrap_or_default()
-            .contains("create_bundle"));
+        assert!(
+            info.instructions
+                .unwrap_or_default()
+                .contains("create_bundle")
+        );
     }
 
     #[tokio::test]

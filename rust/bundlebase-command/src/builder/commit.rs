@@ -1,7 +1,7 @@
 //! Commit command implementation.
 
-use crate::parser::extract_string_content;
 use crate::BundleBuilderCommand;
+use crate::parser::extract_string_content;
 use crate::{CommandParsing, Rule};
 use bundlebase::BundleBuilder;
 use bundlebase_common::BundlebaseError;
@@ -66,9 +66,9 @@ impl BundleBuilderCommand for CommitCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_commit() {

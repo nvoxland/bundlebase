@@ -262,16 +262,17 @@ impl UdfRuntime {
         data_dir: &Arc<dyn IOReadWriteDir>,
     ) -> Result<UdfRuntime, BundlebaseError> {
         let resolved = self.resolve_path(data_dir);
-        if let Some(rel) = self.file_path() {
-            if is_bundle_relative(rel) && data_dir.url().scheme() != "file" {
-                let dest = local_cache_path(data_dir.url(), rel).ok_or_else(|| {
-                    BundlebaseError::from(format!(
-                        "Bundled entrypoint path '{}' is not a valid bundle-relative path",
-                        rel
-                    ))
-                })?;
-                materialize_bundled_file(data_dir, rel, &dest).await?;
-            }
+        if let Some(rel) = self.file_path()
+            && is_bundle_relative(rel)
+            && data_dir.url().scheme() != "file"
+        {
+            let dest = local_cache_path(data_dir.url(), rel).ok_or_else(|| {
+                BundlebaseError::from(format!(
+                    "Bundled entrypoint path '{}' is not a valid bundle-relative path",
+                    rel
+                ))
+            })?;
+            materialize_bundled_file(data_dir, rel, &dest).await?;
         }
         Ok(resolved)
     }
@@ -491,7 +492,7 @@ mod tests {
     use super::super::entrypoint::find_in_manifest;
     use super::*;
     use bundlebase_common::{ConfigKey, Scope};
-    use bundlebase_io::{writable_dir_from_url, ConfigProvider};
+    use bundlebase_io::{ConfigProvider, writable_dir_from_url};
     use std::sync::Arc;
     use tempfile::tempdir;
     use url::Url;
@@ -668,26 +669,38 @@ mod tests {
     #[test]
     fn test_udf_runtime_can_bundle() {
         // Module-backed Python cannot be bundled
-        assert!(!UdfRuntime::parse_from("python::mod:func")
-            .unwrap()
-            .can_bundle());
+        assert!(
+            !UdfRuntime::parse_from("python::mod:func")
+                .unwrap()
+                .can_bundle()
+        );
         // File-backed Python CAN be bundled
-        assert!(UdfRuntime::parse_from("python::./script.py:func")
-            .unwrap()
-            .can_bundle());
-        assert!(UdfRuntime::parse_from("python::path/to/script.py:func")
-            .unwrap()
-            .can_bundle());
+        assert!(
+            UdfRuntime::parse_from("python::./script.py:func")
+                .unwrap()
+                .can_bundle()
+        );
+        assert!(
+            UdfRuntime::parse_from("python::path/to/script.py:func")
+                .unwrap()
+                .can_bundle()
+        );
 
-        assert!(UdfRuntime::parse_from("ffi::./lib.so")
-            .unwrap()
-            .can_bundle());
-        assert!(UdfRuntime::parse_from("java::./my.jar")
-            .unwrap()
-            .can_bundle());
-        assert!(UdfRuntime::parse_from("docker::my-image")
-            .unwrap()
-            .can_bundle());
+        assert!(
+            UdfRuntime::parse_from("ffi::./lib.so")
+                .unwrap()
+                .can_bundle()
+        );
+        assert!(
+            UdfRuntime::parse_from("java::./my.jar")
+                .unwrap()
+                .can_bundle()
+        );
+        assert!(
+            UdfRuntime::parse_from("docker::my-image")
+                .unwrap()
+                .can_bundle()
+        );
         assert!(UdfRuntime::parse_from("ipc::./func").unwrap().can_bundle());
     }
 

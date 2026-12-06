@@ -4,8 +4,8 @@
 //! sequential row number. Physical resolution (byte offsets, row groups)
 //! is handled by the reader/layout layer, not encoded in the RowId.
 
-use crate::object_id::ObjectIdAlias;
 use crate::BundlebaseError;
+use crate::object_id::ObjectIdAlias;
 use arrow::record_batch::RecordBatch;
 use futures::stream::Stream;
 use serde::{Deserialize, Serialize};

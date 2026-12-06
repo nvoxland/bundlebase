@@ -4,15 +4,15 @@ mod scope;
 mod system;
 pub use passed::PassedBundleConfig;
 use registry::config_registry;
-pub use scope::{validated_scope, validated_scope_from_url, Scope};
+pub use scope::{Scope, validated_scope, validated_scope_from_url};
 pub use system::{
-    is_external_code_allowed, ALLOW_EXTERNAL_CODE_CFG, CATALOG_NAME_CFG, MAX_MEMORY_CFG,
-    SYSTEM_SCOPE,
+    ALLOW_EXTERNAL_CODE_CFG, CATALOG_NAME_CFG, MAX_MEMORY_CFG, SYSTEM_SCOPE,
+    is_external_code_allowed,
 };
 
 // Re-export config types from common
 pub use bundlebase_common::config::{
-    default_url_to_name, ConfigKey, ConfigProvider, ConfigScope, ConfigSource,
+    ConfigKey, ConfigProvider, ConfigScope, ConfigSource, default_url_to_name,
 };
 
 use arrow::array::{BooleanArray, RecordBatch, StringArray};
@@ -20,7 +20,7 @@ use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
 use std::sync::Arc;
 
 use crate::BundlebaseError;
-use bundlebase_common::command_response::{single_batch_stream, CommandResponse, OutputShape};
+use bundlebase_common::command_response::{CommandResponse, OutputShape, single_batch_stream};
 use bundlebase_common::impl_dyn_command_response;
 use datafusion::execution::SendableRecordBatchStream;
 use parking_lot::RwLock;
@@ -288,10 +288,10 @@ impl BundleConfig {
                     return Ok(Some(value));
                 }
                 // Fall back to default if scope is compatible
-                if key.scope.matches(scope) {
-                    if let Some(value) = key.resolve_default() {
-                        return Ok(Some(value));
-                    }
+                if key.scope.matches(scope)
+                    && let Some(value) = key.resolve_default()
+                {
+                    return Ok(Some(value));
                 }
                 return Ok(None);
             }
@@ -311,10 +311,10 @@ impl BundleConfig {
                     return Ok(Some(value));
                 }
                 // Fall back to default if scope is compatible
-                if key.scope.matches(scope) {
-                    if let Some(value) = key.resolve_default() {
-                        return Ok(Some(value));
-                    }
+                if key.scope.matches(scope)
+                    && let Some(value) = key.resolve_default()
+                {
+                    return Ok(Some(value));
                 }
                 Ok(None)
             }
@@ -540,8 +540,17 @@ impl BundleConfig {
             inner.env_loaded = true;
         }
 
-        // Parse BB_* env vars and store via set() (which validates scope+key)
-        for (raw_key, value) in std::env::vars() {
+        self.load_env_vars(std::env::vars())
+    }
+
+    /// Store `BB_*` variables from `vars` (name, value) as `Env` entries, by
+    /// the patterns `ensure_env_cache` lists. Other names are ignored, and
+    /// an invalid one is logged and skipped.
+    fn load_env_vars(
+        &self,
+        vars: impl IntoIterator<Item = (String, String)>,
+    ) -> Result<(), BundlebaseError> {
+        for (raw_key, value) in vars {
             let Some(suffix) = raw_key.strip_prefix("BB_") else {
                 continue;
             };
@@ -748,7 +757,6 @@ mod tests {
 
     #[test]
     fn test_set_scoped_default() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -771,7 +779,6 @@ mod tests {
 
     #[test]
     fn test_set_scoped_override() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -795,7 +802,6 @@ mod tests {
 
     #[test]
     fn test_get_defaults_with_path() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -819,7 +825,6 @@ mod tests {
 
     #[test]
     fn test_get_with_scoped_override() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -860,7 +865,6 @@ mod tests {
 
     #[test]
     fn test_longest_prefix_matching() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -902,18 +906,16 @@ mod tests {
         );
     }
 
-    // from_env tests use unique env var names to avoid conflicts between parallel tests
-    use std::sync::Mutex;
-    static ENV_MUTEX: Mutex<()> = Mutex::new(());
+    // The from_env tests pass their variables to `load_env_vars`, so they
+    // do not change the process environment that parallel tests read.
 
     #[test]
     fn test_from_env_single_segment_skipped() {
-        let _lock = ENV_MUTEX.lock();
-        std::env::set_var("BB_TESTREGION1", "us-west-2");
-
         let config = BundleConfig::new(None).unwrap();
-        // Force env cache load
         config.ensure_env_cache().unwrap();
+        config
+            .load_env_vars([("BB_TESTREGION1".to_string(), "us-west-2".to_string())])
+            .unwrap();
 
         // BB_TESTREGION1 is a single-segment env var (no __), so it should
         // be skipped entirely — not stored at any scope
@@ -926,16 +928,15 @@ mod tests {
                 .unwrap(),
             None
         );
-        std::env::remove_var("BB_TESTREGION1");
     }
 
     #[test]
     fn test_from_env_scoped() {
-        let _lock = ENV_MUTEX.lock();
-        std::env::set_var("BB_S3_CHECKSUM_ALGORITHM", "sha256");
-
         let config = BundleConfig::new(None).unwrap();
         config.ensure_env_cache().unwrap();
+        config
+            .load_env_vars([("BB_S3_CHECKSUM_ALGORITHM".to_string(), "sha256".to_string())])
+            .unwrap();
         // BB_S3_CHECKSUM_ALGORITHM -> scope "s3", key "checksum_algorithm"
         assert_eq!(
             config
@@ -953,16 +954,18 @@ mod tests {
                 .unwrap(),
             Some("sha256".to_string())
         );
-        std::env::remove_var("BB_S3_CHECKSUM_ALGORITHM");
     }
 
     #[test]
     fn test_from_env_multi_segment_scope() {
-        let _lock = ENV_MUTEX.lock();
-        std::env::set_var("BB_S3__MY_BUCKET__CONDITIONAL_PUT", "etag");
-
         let config = BundleConfig::new(None).unwrap();
         config.ensure_env_cache().unwrap();
+        config
+            .load_env_vars([(
+                "BB_S3__MY_BUCKET__CONDITIONAL_PUT".to_string(),
+                "etag".to_string(),
+            )])
+            .unwrap();
         // BB_S3__MY_BUCKET__CONDITIONAL_PUT -> scope "s3/my_bucket", key "conditional_put"
         assert_eq!(
             config
@@ -973,7 +976,6 @@ mod tests {
                 .unwrap(),
             Some("etag".to_string())
         );
-        std::env::remove_var("BB_S3__MY_BUCKET__CONDITIONAL_PUT");
     }
 
     #[test]
@@ -986,11 +988,14 @@ mod tests {
 
     #[test]
     fn test_from_env_scope_with_underscore_key() {
-        let _lock = ENV_MUTEX.lock();
-        std::env::set_var("BB_S3_COPY_IF_NOT_EXISTS", "multipart");
-
         let config = BundleConfig::new(None).unwrap();
         config.ensure_env_cache().unwrap();
+        config
+            .load_env_vars([(
+                "BB_S3_COPY_IF_NOT_EXISTS".to_string(),
+                "multipart".to_string(),
+            )])
+            .unwrap();
         // BB_S3_COPY_IF_NOT_EXISTS -> scope "s3", key "copy_if_not_exists"
         assert_eq!(
             config
@@ -998,16 +1003,18 @@ mod tests {
                 .unwrap(),
             Some("multipart".to_string())
         );
-        std::env::remove_var("BB_S3_COPY_IF_NOT_EXISTS");
     }
 
     #[test]
     fn test_from_env_leading_double_underscore_rejected() {
-        let _lock = ENV_MUTEX.lock();
-        std::env::set_var("BB__S3__CHECKSUM_ALGORITHM", "should-be-skipped");
-
         let config = BundleConfig::new(None).unwrap();
         config.ensure_env_cache().unwrap();
+        config
+            .load_env_vars([(
+                "BB__S3__CHECKSUM_ALGORITHM".to_string(),
+                "should-be-skipped".to_string(),
+            )])
+            .unwrap();
         // BB__S3__CHECKSUM_ALGORITHM -> first part is "_S3" (starts with _), should be skipped
         assert_eq!(
             config
@@ -1015,16 +1022,18 @@ mod tests {
                 .unwrap(),
             None
         );
-        std::env::remove_var("BB__S3__CHECKSUM_ALGORITHM");
     }
 
     #[test]
     fn test_from_env_deep_sub_path() {
-        let _lock = ENV_MUTEX.lock();
-        std::env::set_var("BB_S3__A__B__CONDITIONAL_PUT", "deep-value");
-
         let config = BundleConfig::new(None).unwrap();
         config.ensure_env_cache().unwrap();
+        config
+            .load_env_vars([(
+                "BB_S3__A__B__CONDITIONAL_PUT".to_string(),
+                "deep-value".to_string(),
+            )])
+            .unwrap();
         // BB_S3__A__B__CONDITIONAL_PUT -> scope "s3/a/b", key "conditional_put"
         assert_eq!(
             config
@@ -1032,16 +1041,18 @@ mod tests {
                 .unwrap(),
             Some("deep-value".to_string())
         );
-        std::env::remove_var("BB_S3__A__B__CONDITIONAL_PUT");
     }
 
     #[test]
     fn test_from_env_two_segment_with_double_underscore() {
-        let _lock = ENV_MUTEX.lock();
-        std::env::set_var("BB_S3__CHECKSUM_ALGORITHM", "double-us");
-
         let config = BundleConfig::new(None).unwrap();
         config.ensure_env_cache().unwrap();
+        config
+            .load_env_vars([(
+                "BB_S3__CHECKSUM_ALGORITHM".to_string(),
+                "double-us".to_string(),
+            )])
+            .unwrap();
         // BB_S3__CHECKSUM_ALGORITHM -> split on __ -> ["S3", "CHECKSUM_ALGORITHM"]
         // scope "s3", key "checksum_algorithm"
         assert_eq!(
@@ -1050,16 +1061,18 @@ mod tests {
                 .unwrap(),
             Some("double-us".to_string())
         );
-        std::env::remove_var("BB_S3__CHECKSUM_ALGORITHM");
     }
 
     #[test]
     fn test_from_env_case_insensitive() {
-        let _lock = ENV_MUTEX.lock();
-        std::env::set_var("BB_S3_CHECKSUM_ALGORITHM", "case-test");
-
         let config = BundleConfig::new(None).unwrap();
         config.ensure_env_cache().unwrap();
+        config
+            .load_env_vars([(
+                "BB_S3_CHECKSUM_ALGORITHM".to_string(),
+                "case-test".to_string(),
+            )])
+            .unwrap();
         // BB_S3_CHECKSUM_ALGORITHM -> scope "s3", key "checksum_algorithm" (all lowercase)
         assert_eq!(
             config
@@ -1067,29 +1080,30 @@ mod tests {
                 .unwrap(),
             Some("case-test".to_string())
         );
-        std::env::remove_var("BB_S3_CHECKSUM_ALGORITHM");
     }
 
     #[test]
     fn test_values_empty() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         // No explicitly set values; only synthetic Default entries from registered keys
-        assert!(config
-            .values()
-            .unwrap()
-            .iter()
-            .all(|e| e.source == ConfigSource::Default));
-        assert!(config
-            .all_values()
-            .unwrap()
-            .iter()
-            .all(|e| e.source == ConfigSource::Default));
+        assert!(
+            config
+                .values()
+                .unwrap()
+                .iter()
+                .all(|e| e.source == ConfigSource::Default)
+        );
+        assert!(
+            config
+                .all_values()
+                .unwrap()
+                .iter()
+                .all(|e| e.source == ConfigSource::Default)
+        );
     }
 
     #[test]
     fn test_values_single_layer() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -1136,7 +1150,6 @@ mod tests {
 
     #[test]
     fn test_all_values_multiple_layers() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -1191,7 +1204,6 @@ mod tests {
 
     #[test]
     fn test_all_values_scoped() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -1251,8 +1263,6 @@ mod tests {
 
     #[test]
     fn test_secure_flag_on_entries() {
-        let _lock = ENV_MUTEX.lock();
-
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -1324,7 +1334,6 @@ mod tests {
 
     #[test]
     fn test_reload_stored() {
-        let _lock = ENV_MUTEX.lock();
         let config1 = BundleConfig::new(None).unwrap();
         config1
             .set(
@@ -1399,7 +1408,6 @@ mod tests {
 
     #[test]
     fn test_priority_ordering() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -1445,7 +1453,6 @@ mod tests {
 
     #[test]
     fn test_longest_prefix_wins_over_source_priority() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -1766,7 +1773,6 @@ mod tests {
 
     #[test]
     fn test_get_returns_static_default_when_no_value_set() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         assert_eq!(
             config
@@ -1788,7 +1794,6 @@ mod tests {
 
     #[test]
     fn test_get_returns_none_for_incompatible_scope_even_with_default() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         // A different scope should not return the default
         assert_eq!(
@@ -1801,7 +1806,6 @@ mod tests {
 
     #[test]
     fn test_get_returns_explicit_value_over_default() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(
@@ -1849,7 +1853,6 @@ mod tests {
 
     #[test]
     fn test_get_returns_default_fn_value() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         assert_eq!(
             config
@@ -1870,7 +1873,6 @@ mod tests {
 
     #[test]
     fn test_get_returns_none_when_default_fn_returns_none() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         assert_eq!(
             config
@@ -1885,7 +1887,6 @@ mod tests {
 
     #[test]
     fn test_get_returns_none_for_incompatible_scope_with_default_fn() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         assert_eq!(
             config
@@ -1897,7 +1898,6 @@ mod tests {
 
     #[test]
     fn test_default_fn_takes_priority_over_default_value() {
-        let _lock = ENV_MUTEX.lock();
         // When both default_value and default_fn are set, default_fn wins
         const KEY_BOTH: ConfigKey = GCS_SCOPE
             .define("test_both_key")
@@ -1915,7 +1915,6 @@ mod tests {
 
     #[test]
     fn test_default_value_used_when_no_default_fn() {
-        let _lock = ENV_MUTEX.lock();
         const KEY_STATIC_ONLY: ConfigKey = GCS_SCOPE
             .define("test_static_only")
             .with_default("static_value");
@@ -1931,7 +1930,6 @@ mod tests {
 
     #[test]
     fn test_get_returns_explicit_value_over_default_fn() {
-        let _lock = ENV_MUTEX.lock();
         let config = BundleConfig::new(None).unwrap();
         config
             .set(

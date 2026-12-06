@@ -8,6 +8,7 @@ use super::metadata;
 use super::prepared_statements::PreparedStatement;
 use crate::auth::BundlebaseAuthenticator;
 use arrow::datatypes::{Schema, SchemaRef};
+use arrow_flight::FlightData;
 use arrow_flight::encode::FlightDataEncoderBuilder;
 use arrow_flight::error::FlightError;
 use arrow_flight::flight_service_server::FlightService;
@@ -21,7 +22,6 @@ use arrow_flight::sql::{
     CommandPreparedStatementQuery, CommandPreparedStatementUpdate, CommandStatementQuery,
     ProstMessageExt, SqlInfo, TicketStatementQuery,
 };
-use arrow_flight::FlightData;
 use arrow_flight::{
     FlightDescriptor, FlightEndpoint, FlightInfo, HandshakeRequest, HandshakeResponse, Ticket,
 };
@@ -231,35 +231,35 @@ impl BundlebaseFlightSqlService {
     /// is never silently replaced.
     async fn get_bundle<T>(&self, request: &Request<T>) -> Result<Arc<dyn BundleFacade>, Status> {
         // Try to extract auth token from request metadata
-        if let Some(auth_header) = request.metadata().get("authorization") {
-            if let Ok(auth_str) = auth_header.to_str() {
-                // Token format: "Bearer <token>" or just "<token>"
-                let token = auth_str.strip_prefix("Bearer ").unwrap_or(auth_str);
+        if let Some(auth_header) = request.metadata().get("authorization")
+            && let Ok(auth_str) = auth_header.to_str()
+        {
+            // Token format: "Bearer <token>" or just "<token>"
+            let token = auth_str.strip_prefix("Bearer ").unwrap_or(auth_str);
 
-                // Look up session state by token
-                {
-                    let mut sessions = self.sessions.write();
-                    if let Some(session) = sessions.get_mut(token) {
-                        session.last_accessed = std::time::Instant::now();
-                        return Ok(Arc::clone(&session.bundle));
-                    }
+            // Look up session state by token
+            {
+                let mut sessions = self.sessions.write();
+                if let Some(session) = sessions.get_mut(token) {
+                    session.last_accessed = std::time::Instant::now();
+                    return Ok(Arc::clone(&session.bundle));
                 }
+            }
 
-                // The token's session was idle-expired by the cleanup sweep. Silently handing out a FRESH session
-                // here discarded the client's staged work with no signal and
-                // raced concurrent requests through create_session
-                // (bb-8gq.4). Tell the client to re-handshake instead.
-                if self.expired_tokens.write().remove(token).is_some() {
-                    info!(
-                        "Rejecting expired session token {} — client must re-handshake",
-                        redact_token(token)
-                    );
-                    return Err(Status::unauthenticated(format!(
-                        "Session expired after {}s idle; uncommitted session state was \
+            // The token's session was idle-expired by the cleanup sweep. Silently handing out a FRESH session
+            // here discarded the client's staged work with no signal and
+            // raced concurrent requests through create_session
+            // (bb-8gq.4). Tell the client to re-handshake instead.
+            if self.expired_tokens.write().remove(token).is_some() {
+                info!(
+                    "Rejecting expired session token {} — client must re-handshake",
+                    redact_token(token)
+                );
+                return Err(Status::unauthenticated(format!(
+                    "Session expired after {}s idle; uncommitted session state was \
                          discarded. Call do_handshake to start a new session.",
-                        SESSION_IDLE_TIMEOUT.as_secs()
-                    )));
-                }
+                    SESSION_IDLE_TIMEOUT.as_secs()
+                )));
             }
         }
 
@@ -357,10 +357,10 @@ impl BundlebaseFlightSqlService {
     /// Refresh the cached bundle schema for a session.
     /// Called after mutations (ATTACH, etc.) that may change the schema.
     async fn refresh_schema_cache(&self, token: &str, bundle: &Arc<dyn BundleFacade>) {
-        if let Ok(schema) = bundle.described_schema().await {
-            if let Some(session) = self.sessions.write().get_mut(token) {
-                session.bundle_schema = Some((*schema).clone().into());
-            }
+        if let Ok(schema) = bundle.described_schema().await
+            && let Some(session) = self.sessions.write().get_mut(token)
+        {
+            session.bundle_schema = Some((*schema).clone().into());
         }
     }
 
@@ -1006,16 +1006,15 @@ fn encode_schema(schema: &SchemaRef) -> Result<Bytes, Status> {
 fn reject_process_wide_settings(sql: &str) -> Result<(), Status> {
     if let Ok(bundlebase_command::BundleCommand::SetConfig(cmd)) =
         bundlebase_command::parser::parse_command(sql)
+        && bundlebase::memory::is_process_wide(&cmd.scope, &cmd.key)
     {
-        if bundlebase::memory::is_process_wide(&cmd.scope, &cmd.key) {
-            return Err(Status::failed_precondition(format!(
-                "system.{} is shared by every session of this server and is set when \
+        return Err(Status::failed_precondition(format!(
+            "system.{} is shared by every session of this server and is set when \
                  the server starts (passed config or BB_SYSTEM_{}). SET CONFIG cannot \
                  change it.",
-                cmd.key,
-                cmd.key.to_uppercase()
-            )));
-        }
+            cmd.key,
+            cmd.key.to_uppercase()
+        )));
     }
     Ok(())
 }

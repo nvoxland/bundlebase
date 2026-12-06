@@ -1,12 +1,12 @@
 //! Source struct representing a data source definition for a pack.
 
+use crate::BundlebaseError;
 use crate::bundle::{BundleBuilder, CreateSourceOp};
 use crate::connector::SaveAs;
 use crate::data::ObjectId;
 use crate::source::{
-    orchestrate_fetch, AttachedFileInfo, ConnectorRegistry, FetchAction, SyncMode,
+    AttachedFileInfo, ConnectorRegistry, FetchAction, SyncMode, orchestrate_fetch,
 };
-use crate::BundlebaseError;
 use parking_lot::RwLock;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -326,9 +326,11 @@ mod tests {
 
         let result = Source::from_op(&op, &registry);
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Unknown connector"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Unknown connector")
+        );
     }
 }

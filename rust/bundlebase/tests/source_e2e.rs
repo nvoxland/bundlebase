@@ -4,7 +4,7 @@ use bundlebase::test_utils::{random_memory_dir, random_memory_url, test_datafile
 use bundlebase::{Bundle, BundleConfig};
 use bundlebase_command::BundleBuilderExt;
 use bundlebase_common::{BundlebaseError, ConfigProvider};
-use bundlebase_io::{readable_file_from_url, IOReadWriteDir};
+use bundlebase_io::{IOReadWriteDir, readable_file_from_url};
 use std::collections::HashMap;
 use std::sync::Arc;
 use url::Url;

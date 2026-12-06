@@ -128,18 +128,18 @@ impl Operation for CreateSourceOp {
     async fn check(&self, bundle: &Bundle) -> Result<(), BundlebaseError> {
         // min_batch_bytes only applies when fetched data is converted to parquet.
         // SAVE AS COPY keeps original bytes; SAVE AS REF doesn't store data at all.
-        if self.min_batch_bytes.is_some() {
-            if let Some(sa) = self.save_as.as_deref() {
-                let lowered = sa.to_lowercase();
-                if lowered == "copy" || lowered == "ref" {
-                    return Err(format!(
-                        "min_batch is not valid with save_as='{}'. \
+        if self.min_batch_bytes.is_some()
+            && let Some(sa) = self.save_as.as_deref()
+        {
+            let lowered = sa.to_lowercase();
+            if lowered == "copy" || lowered == "ref" {
+                return Err(format!(
+                    "min_batch is not valid with save_as='{}'. \
                          Batching only applies when data is converted to parquet \
                          (save_as='auto' or save_as='parquet').",
-                        lowered
-                    )
-                    .into());
-                }
+                    lowered
+                )
+                .into());
             }
         }
 

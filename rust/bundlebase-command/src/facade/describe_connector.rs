@@ -6,7 +6,7 @@
 //! (dotted name like `acme.weather`).
 
 use crate::parser::extract_identifier;
-use crate::response::{single_batch_stream, OutputShape};
+use crate::response::{OutputShape, single_batch_stream};
 use crate::{BundleFacadeCommand, CommandParsing, Rule};
 use arrow::array::{ArrayRef, BooleanArray, RecordBatch, StringArray};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
@@ -179,9 +179,9 @@ impl BundleFacadeCommand for DescribeConnectorCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_describe_connector() {

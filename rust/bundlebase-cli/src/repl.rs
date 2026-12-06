@@ -19,8 +19,8 @@ use commands::{Command, ReplCommand};
 use completion::BundleCompleter;
 use json_formatter::format_stream_json;
 use reedline::{
-    default_emacs_keybindings, DefaultPrompt, DefaultPromptSegment, Emacs, FileBackedHistory,
-    Reedline, Signal, ValidationResult, Validator,
+    DefaultPrompt, DefaultPromptSegment, Emacs, FileBackedHistory, Reedline, Signal,
+    ValidationResult, Validator, default_emacs_keybindings,
 };
 
 /// Reedline validator: a SQL/command buffer is "complete" only when every

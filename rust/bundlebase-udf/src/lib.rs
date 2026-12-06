@@ -6,18 +6,18 @@ pub mod runtime;
 // Re-export key types at crate root
 pub use bridge::aggregate::AggregateFunction;
 pub use bridge::ffi_bridge;
-pub use bridge::ipc_bridge::new_subprocess_cache;
 pub use bridge::ipc_bridge::SubprocessCache;
+pub use bridge::ipc_bridge::new_subprocess_cache;
 pub use bridge::manifest::{Manifest, ManifestEntry};
 pub use bridge::python_bridge::{
-    get_python_function_bridge, register_python_function_bridge, PythonFunctionBridge,
+    PythonFunctionBridge, get_python_function_bridge, register_python_function_bridge,
 };
 pub use bridge::scalar::ScalarFunction;
 pub use bridge::version_function::VersionFunction;
-pub use connector_entry::{parse_connector_name, resolve_connector, ConnectorEntry};
+pub use connector_entry::{ConnectorEntry, parse_connector_name, resolve_connector};
 pub use function_entry::{
-    internal_function_name, parse_function_name, validate_kind_consistency, FunctionEntry,
-    FunctionKind, FunctionRegistry,
+    FunctionEntry, FunctionKind, FunctionRegistry, internal_function_name, parse_function_name,
+    validate_kind_consistency,
 };
 pub use runtime::{RuntimeType, UdfRuntime};
 

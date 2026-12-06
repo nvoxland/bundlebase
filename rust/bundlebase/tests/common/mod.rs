@@ -11,10 +11,10 @@ pub fn init_catalog() {
         bundlebase_catalog::init();
     });
 }
-use bundlebase::bundle::{BundleCommit, INIT_FILENAME};
 use bundlebase::BundleConfig;
+use bundlebase::bundle::{BundleCommit, INIT_FILENAME};
 use bundlebase_common::{BundlebaseError, ConfigProvider};
-use bundlebase_io::{readable_file_from_url, IOReadWriteDir};
+use bundlebase_io::{IOReadWriteDir, readable_file_from_url};
 use datafusion::dataframe::DataFrame;
 use url::Url;
 

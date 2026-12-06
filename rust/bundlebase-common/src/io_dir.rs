@@ -1,7 +1,7 @@
 //! Directory IO traits for reading and writing directories.
 
-use crate::content_address::ContentAddress;
 use crate::BundlebaseError;
+use crate::content_address::ContentAddress;
 use async_trait::async_trait;
 use bytes::Bytes;
 use futures::stream::BoxStream;
@@ -145,10 +145,10 @@ pub trait IOReadWriteDir: IOReadDir {
         let hashing_source = {
             let hasher = std::sync::Arc::clone(&hasher);
             source.map(move |chunk_result| {
-                if let Ok(ref chunk) = chunk_result {
-                    if let Ok(mut hasher) = hasher.lock() {
-                        hasher.update(chunk);
-                    }
+                if let Ok(ref chunk) = chunk_result
+                    && let Ok(mut hasher) = hasher.lock()
+                {
+                    hasher.update(chunk);
                 }
                 chunk_result
             })

@@ -1,10 +1,10 @@
 //! Drop always-update command implementation.
 
-use crate::builder::update::SetAssignment;
 use crate::BundleBuilderCommand;
+use crate::builder::update::SetAssignment;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::DropAlwaysUpdateOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::DropAlwaysUpdateOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to remove always-update rules.
@@ -106,8 +106,8 @@ impl BundleBuilderCommand for DropAlwaysUpdateCommand {
 #[cfg(test)]
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_drop_all() {

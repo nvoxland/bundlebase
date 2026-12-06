@@ -71,8 +71,8 @@ pub fn register_python_function_bridge(bridge: Arc<dyn PythonFunctionBridge>) {
 }
 
 /// Get the registered Python function bridge.
-pub fn get_python_function_bridge(
-) -> Result<&'static Arc<dyn PythonFunctionBridge>, BundlebaseError> {
+pub fn get_python_function_bridge()
+-> Result<&'static Arc<dyn PythonFunctionBridge>, BundlebaseError> {
     PYTHON_FUNCTION_BRIDGE.get().ok_or_else(|| {
         "Python function bridge not initialized. Are you running from Python?".into()
     })

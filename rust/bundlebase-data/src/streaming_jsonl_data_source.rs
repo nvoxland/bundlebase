@@ -8,20 +8,20 @@
 use arrow::array::StringBuilder;
 use arrow::datatypes::SchemaRef;
 use arrow::record_batch::{RecordBatch, RecordBatchOptions};
-use bundlebase_io::plugin::object_store::ObjectStoreFile;
 use bundlebase_io::IOReadFile;
+use bundlebase_io::plugin::object_store::ObjectStoreFile;
 use datafusion::common::tree_node::TreeNodeRecursion;
-use datafusion::common::{project_schema, DataFusionError, Statistics};
+use datafusion::common::{DataFusionError, Statistics, project_schema};
 use datafusion::datasource::source::DataSource;
 use datafusion::execution::TaskContext;
-use datafusion::physical_expr::expressions::Column;
-use datafusion::physical_expr::projection::ProjectionExprs;
 use datafusion::physical_expr::EquivalenceProperties;
 use datafusion::physical_expr::PhysicalExpr;
+use datafusion::physical_expr::expressions::Column;
+use datafusion::physical_expr::projection::ProjectionExprs;
 use datafusion::physical_plan::stream::RecordBatchStreamAdapter;
 use datafusion::physical_plan::{DisplayFormatType, Partitioning, SendableRecordBatchStream};
-use futures::stream::BoxStream;
 use futures::StreamExt;
+use futures::stream::BoxStream;
 use object_store::{GetOptions, ObjectStore};
 use std::collections::HashMap;
 use std::fmt::{Debug, Display, Formatter};
@@ -228,11 +228,11 @@ async fn next_batch(
     loop {
         // Drain buffered complete lines first — a full batch may already be
         // sitting in `pending` without any further IO.
-        if !state.done {
-            if let Err(e) = state.drain_complete_lines() {
-                state.done = true;
-                return Some((Err(e), state));
-            }
+        if !state.done
+            && let Err(e) = state.drain_complete_lines()
+        {
+            state.done = true;
+            return Some((Err(e), state));
         }
         if state.rows >= BATCH_ROWS {
             let batch = state.take_batch();

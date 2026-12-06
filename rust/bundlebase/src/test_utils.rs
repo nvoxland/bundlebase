@@ -4,7 +4,7 @@ use crate::bundle::Operation;
 /// Test utilities for data adapter tests
 use crate::data::DataReaderFactory;
 use crate::io::plugin::object_store::ObjectStoreFile;
-use crate::io::{writable_dir_with_store, DataStorage, IOReadWriteDir, IOReadWriteFile};
+use crate::io::{DataStorage, IOReadWriteDir, IOReadWriteFile, writable_dir_with_store};
 use crate::{BundleBuilder, BundleConfig, BundleFacade, ConfigProvider};
 
 /// Create a test config as `Arc<dyn ConfigProvider>` for use in io functions.

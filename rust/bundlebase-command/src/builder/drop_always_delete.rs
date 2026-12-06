@@ -2,8 +2,8 @@
 
 use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::DropAlwaysDeleteOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::DropAlwaysDeleteOp;
 use bundlebase_common::BundlebaseError;
 
 /// Command to remove always-delete rules.
@@ -68,8 +68,8 @@ impl BundleBuilderCommand for DropAlwaysDeleteCommand {
 #[cfg(test)]
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_drop_all() {

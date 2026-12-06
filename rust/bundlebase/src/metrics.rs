@@ -329,7 +329,7 @@ impl OperationTimer {
 /// the logging tracker and the span tracker, allowing progress information
 /// to appear in distributed traces.
 pub fn init_progress_with_spans() {
-    use crate::progress::{set_tracker, LoggingTracker};
+    use crate::progress::{LoggingTracker, set_tracker};
     use std::sync::Arc;
 
     let composite = CompositeTracker::new(vec![

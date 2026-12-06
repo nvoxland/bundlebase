@@ -3,17 +3,17 @@
 //! Handles both single function loading and wildcard/bulk discovery
 //! (e.g., `IMPORT FUNCTION acme.* FROM 'lib://./mylib.so'`).
 
+use crate::BundleBuilderCommand;
 use crate::parser::extract_identifier;
 use crate::parser::{escape_string, extract_string_content};
-use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::ImportFunctionOp;
 use bundlebase::BundleBuilder;
-use bundlebase_common::arrow_types::parse_arrow_type_name;
+use bundlebase::bundle::operation::ImportFunctionOp;
 use bundlebase_common::BundlebaseError;
 use bundlebase_common::Platform;
+use bundlebase_common::arrow_types::parse_arrow_type_name;
 use bundlebase_udf::runtime::UdfRuntime;
-use bundlebase_udf::{parse_function_name, FunctionKind};
+use bundlebase_udf::{FunctionKind, parse_function_name};
 use std::collections::HashMap;
 
 /// Command to define a named function.
@@ -241,9 +241,9 @@ impl BundleBuilderCommand for ImportFunctionCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_import_function() {

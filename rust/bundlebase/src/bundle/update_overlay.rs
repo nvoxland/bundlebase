@@ -190,14 +190,14 @@ impl UpdateOverlay {
             );
             let mut base_run_start = 0usize;
             for (i, pos) in overlay_pos.iter().enumerate() {
-                if let Some(idx) = pos {
-                    if is_set.value(*idx) {
-                        if base_run_start < i {
-                            builder.try_extend(0, base_run_start, i)?;
-                        }
-                        builder.try_extend(1, *idx, *idx + 1)?;
-                        base_run_start = i + 1;
+                if let Some(idx) = pos
+                    && is_set.value(*idx)
+                {
+                    if base_run_start < i {
+                        builder.try_extend(0, base_run_start, i)?;
                     }
+                    builder.try_extend(1, *idx, *idx + 1)?;
+                    base_run_start = i + 1;
                 }
             }
             if base_run_start < batch.num_rows() {

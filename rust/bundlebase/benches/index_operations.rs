@@ -7,13 +7,13 @@ mod bench_helpers;
 mod data_generator;
 mod throttled_store;
 
-use bench_data::{Format, ALL_FORMATS};
+use bench_data::{ALL_FORMATS, Format};
 use bench_helpers::{create_benchmark_bundle, create_runtime};
 use bundlebase::bundle::BundleFacade;
 use bundlebase::{BundleBuilder, BundlebaseError};
 use bundlebase_command::BundleBuilderExt;
-use criterion::{criterion_group, BenchmarkId, Criterion, Throughput};
-use data_generator::{SCALE_100K, SCALE_10K, SCALE_1K};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group};
+use data_generator::{SCALE_1K, SCALE_10K, SCALE_100K};
 use futures::StreamExt;
 use std::sync::Arc;
 

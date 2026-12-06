@@ -17,6 +17,7 @@ use datafusion::scalar::ScalarValue;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::BundleBuilderCommand;
 use crate::builder::{
     AddColumnCommand, AlwaysDeleteCommand, AttachCommand, CastColumnCommand, CreateIndexCommand,
     CreateReportCommand, CreateSourceCommand, DefineMetricCommand, DeleteCommand,
@@ -29,7 +30,6 @@ use crate::builder::{
     RenameViewCommand, ReplaceBlockCommand, SaveConfigCommand, SetDescriptionCommand,
     SetNameCommand, VerifyDataCommand,
 };
-use crate::BundleBuilderCommand;
 
 /// Helper function to execute a builder command on a BundleBuilder.
 ///
@@ -125,7 +125,7 @@ pub trait BundleBuilderExt {
 
     /// Fetch from sources for a pack - discover and attach new files.
     async fn fetch(&self, pack: &str, mode: SyncMode)
-        -> Result<Vec<FetchResults>, BundlebaseError>;
+    -> Result<Vec<FetchResults>, BundlebaseError>;
 
     /// Fetch from all defined sources - discover and attach new files.
     async fn fetch_all(&self, mode: SyncMode) -> Result<Vec<FetchResults>, BundlebaseError>;
@@ -171,7 +171,7 @@ pub trait BundleBuilderExt {
 
     /// Rename a column.
     async fn rename_column(&self, old_name: &str, new_name: &str)
-        -> Result<&Self, BundlebaseError>;
+    -> Result<&Self, BundlebaseError>;
 
     /// Add a computed column to the bundle.
     async fn add_column(&self, name: &str, expression: &str) -> Result<&Self, BundlebaseError>;
@@ -184,7 +184,7 @@ pub trait BundleBuilderExt {
 
     /// Filter rows with a SELECT query.
     async fn filter(&self, query: &str, params: Vec<ScalarValue>)
-        -> Result<&Self, BundlebaseError>;
+    -> Result<&Self, BundlebaseError>;
 
     /// Delete rows matching a WHERE clause.
     /// Returns the number of deleted rows.

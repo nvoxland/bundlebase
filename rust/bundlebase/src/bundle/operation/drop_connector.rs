@@ -99,13 +99,13 @@ impl Operation for DropConnectorOp {
             .remove_entries_by_ids(&self.ids);
 
         // Remove sources referencing this connector (only if all entries for the name are gone)
-        if let Some(name) = name {
-            if !bundle.connector_registry().read().has_entry(&name) {
-                bundle
-                    .sources
-                    .write()
-                    .retain(|_, source| source.connector() != name);
-            }
+        if let Some(name) = name
+            && !bundle.connector_registry().read().has_entry(&name)
+        {
+            bundle
+                .sources
+                .write()
+                .retain(|_, source| source.connector() != name);
         }
 
         Ok(())
@@ -116,10 +116,10 @@ impl Operation for DropConnectorOp {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+    use crate::NamespacedName;
     use crate::bundle::connector_entry::ConnectorEntry;
     use crate::platform::Platform;
     use crate::udf::UdfRuntime;
-    use crate::NamespacedName;
 
     #[test]
     fn test_describe() {

@@ -2,14 +2,14 @@
 //!
 //! Supports: file://, s3://, gs://, azure://, az://, memory://, empty://
 
-use crate::registry::IOFactory;
-use crate::util::{join_path, join_url};
 use crate::BundlebaseError;
 use crate::ConfigProvider;
-use crate::{get_memory_store, get_null_store, EMPTY_SCHEME, EMPTY_URL};
+use crate::registry::IOFactory;
+use crate::util::{join_path, join_url};
+use crate::{EMPTY_SCHEME, EMPTY_URL, get_memory_store, get_null_store};
 use crate::{FileInfo, IOReadDir, IOReadFile, IOReadWriteDir, IOReadWriteFile};
 use async_trait::async_trait;
-use bundlebase_common::{config_keys, config_scopes, ConfigKey, ConfigScope};
+use bundlebase_common::{ConfigKey, ConfigScope, config_keys, config_scopes};
 use bytes::Bytes;
 use datafusion::datasource::object_store::ObjectStoreUrl;
 use futures::stream::{BoxStream, StreamExt, TryStreamExt};
@@ -42,10 +42,13 @@ static CUSTOM_SCHEMES: OnceLock<parking_lot::RwLock<HashMap<String, ObjectStoreF
 /// commit-reopen cycle.
 pub fn register_object_store_scheme(
     scheme: &str,
-    factory: impl Fn(&Url, &dyn ConfigProvider) -> Result<(Arc<dyn ObjectStore>, ObjectPath), BundlebaseError>
-        + Send
-        + Sync
-        + 'static,
+    factory: impl Fn(
+        &Url,
+        &dyn ConfigProvider,
+    ) -> Result<(Arc<dyn ObjectStore>, ObjectPath), BundlebaseError>
+    + Send
+    + Sync
+    + 'static,
 ) {
     let map = CUSTOM_SCHEMES.get_or_init(|| parking_lot::RwLock::new(HashMap::new()));
     map.write().insert(scheme.to_string(), Box::new(factory));
@@ -148,10 +151,10 @@ pub(crate) fn parse_url(
     config: &dyn ConfigProvider,
 ) -> Result<(Arc<dyn ObjectStore>, ObjectPath), BundlebaseError> {
     // Check custom scheme registry first (e.g., throttle:// for benchmarks)
-    if let Some(map) = CUSTOM_SCHEMES.get() {
-        if let Some(factory) = map.read().get(url.scheme()) {
-            return factory(url, config);
-        }
+    if let Some(map) = CUSTOM_SCHEMES.get()
+        && let Some(factory) = map.read().get(url.scheme())
+    {
+        return factory(url, config);
     }
 
     if url.scheme() == EMPTY_SCHEME {

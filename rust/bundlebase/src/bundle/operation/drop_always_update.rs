@@ -49,10 +49,10 @@ impl Operation for DropAlwaysUpdateOp {
         if rules.is_empty() {
             return Err("No always-update rules to drop".into());
         }
-        if let Some(rt) = &self.rule_text {
-            if !rules.iter().any(|r| r.rule_text() == *rt) {
-                return Err(format!("No always-update rule matches {}", rt).into());
-            }
+        if let Some(rt) = &self.rule_text
+            && !rules.iter().any(|r| r.rule_text() == *rt)
+        {
+            return Err(format!("No always-update rule matches {}", rt).into());
         }
         Ok(())
     }

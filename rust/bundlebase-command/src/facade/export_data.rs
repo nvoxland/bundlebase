@@ -7,8 +7,8 @@ use crate::parser::extract_string_content;
 use crate::response::OutputShape;
 use crate::{BundleFacadeCommand, CommandParsing, Rule};
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef};
-use bundlebase::bundle::export::create_export_writer;
 use bundlebase::BundleFacade;
+use bundlebase::bundle::export::create_export_writer;
 use bundlebase_common::BundlebaseError;
 use futures::StreamExt;
 use std::sync::Arc;
@@ -101,9 +101,9 @@ impl BundleFacadeCommand for ExportDataCommand {
 #[cfg(test)]
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_export_data_basic() {

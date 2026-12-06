@@ -8,12 +8,12 @@ use crate::bundle::update_overlay::UpdateOverlay;
 use crate::object_id::ColumnId;
 use arrow::array::{ArrayRef, BooleanArray, RecordBatch};
 use arrow::datatypes::SchemaRef;
-use datafusion::common::tree_node::TreeNodeRecursion;
 use datafusion::common::Statistics;
+use datafusion::common::tree_node::TreeNodeRecursion;
 use datafusion::datasource::source::DataSource;
 use datafusion::execution::{RecordBatchStream, SendableRecordBatchStream, TaskContext};
-use datafusion::physical_expr::projection::ProjectionExprs;
 use datafusion::physical_expr::PhysicalExpr;
+use datafusion::physical_expr::projection::ProjectionExprs;
 use datafusion::physical_expr::{EquivalenceProperties, Partitioning};
 use datafusion::physical_plan::DisplayFormatType;
 use futures::stream::Stream;
@@ -279,7 +279,10 @@ impl UpdateOverlayStream {
                         // Uncastable — fall back to base column values
                         log::warn!(
                             "Overlay type mismatch for column {}: overlay={:?}, base={:?}, cast failed ({}) — skipping update",
-                            col_idx, values.data_type(), base_col.data_type(), e
+                            col_idx,
+                            values.data_type(),
+                            base_col.data_type(),
+                            e
                         );
                         new_columns.push(base_col.clone());
                         continue;

@@ -1,7 +1,7 @@
+use crate::bundle::META_DIR;
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::commit::BundleCommit;
 use crate::bundle::operation::{AnyOperation, BundleChange, FilterOp, Operation};
-use crate::bundle::META_DIR;
 use crate::data::ObjectId;
 use crate::io::write_yaml;
 use crate::{Bundle, BundleBuilder, BundleFacade, BundlebaseError};
@@ -126,7 +126,7 @@ impl CreateViewOp {
         );
 
         // Write init commit with VIEW field
-        use crate::bundle::init::{InitCommit, INIT_FILENAME};
+        use crate::bundle::init::{INIT_FILENAME, InitCommit};
         let init = InitCommit::new_view(&view_id.to_string());
         write_yaml(manifest_dir.writable_file(INIT_FILENAME)?.as_ref(), &init).await?;
         debug!("Wrote init commit with VIEW={}", view_id);
@@ -215,7 +215,7 @@ impl CreateViewOp {
             .write_stream(Box::pin(stream))
             .await?;
 
-        use crate::bundle::init::{InitCommit, INIT_FILENAME};
+        use crate::bundle::init::{INIT_FILENAME, InitCommit};
         let init = InitCommit::new_view(&view_id.to_string());
         write_yaml(manifest_dir.writable_file(INIT_FILENAME)?.as_ref(), &init).await?;
 

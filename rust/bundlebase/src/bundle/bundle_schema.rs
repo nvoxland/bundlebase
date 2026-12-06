@@ -608,17 +608,17 @@ fn backfill_physical_from_sources(
     seen_physical: &mut HashSet<ColumnId>,
 ) {
     for op in operations {
-        if let AnyOperation::CreateSource(src) = op {
-            if let Some(ref expected) = src.expected_schema {
-                for col in expected {
-                    if seen_physical.insert(col.id) {
-                        physical_fields.push(Arc::new(arrow::datatypes::Field::new(
-                            generate_internal_name(&col.id),
-                            col.data_type.clone(),
-                            true,
-                        )));
-                        physical_col_ids.push(col.id);
-                    }
+        if let AnyOperation::CreateSource(src) = op
+            && let Some(ref expected) = src.expected_schema
+        {
+            for col in expected {
+                if seen_physical.insert(col.id) {
+                    physical_fields.push(Arc::new(arrow::datatypes::Field::new(
+                        generate_internal_name(&col.id),
+                        col.data_type.clone(),
+                        true,
+                    )));
+                    physical_col_ids.push(col.id);
                 }
             }
         }

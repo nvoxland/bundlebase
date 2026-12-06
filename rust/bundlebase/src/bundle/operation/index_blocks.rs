@@ -1,16 +1,16 @@
-use crate::bundle::bundle_schema;
-use crate::bundle::operation::{resolve_cast_ops, AnyOperation, Operation};
 use crate::bundle::DataBlock;
+use crate::bundle::bundle_schema;
+use crate::bundle::operation::{AnyOperation, Operation, resolve_cast_ops};
 use crate::data::{BlockId, ObjectId, ObjectIdAlias, RowId, VersionedBlockId};
 use crate::index::{
-    BTreeIndex, ExternalSortConfig, ExternalSortWriter, IndexType, IndexedValue, TempDirManager,
-    TextIndexBuilder, TokenizerConfig, DEFAULT_MEMORY_LIMIT_BYTES,
+    BTreeIndex, DEFAULT_MEMORY_LIMIT_BYTES, ExternalSortConfig, ExternalSortWriter, IndexType,
+    IndexedValue, TempDirManager, TextIndexBuilder, TokenizerConfig,
 };
 use crate::object_id::ColumnId;
 use crate::progress::ProgressScope;
 use crate::{Bundle, BundleBuilder, BundleFacade, BundlebaseError};
 use arrow::array::Array;
-use arrow::compute::{cast_with_options, CastOptions};
+use arrow::compute::{CastOptions, cast_with_options};
 use arrow::record_batch::RecordBatch;
 use arrow_schema::{DataType, Field, Schema, SchemaRef};
 use bundlebase_common::arrow_types::widen_type;

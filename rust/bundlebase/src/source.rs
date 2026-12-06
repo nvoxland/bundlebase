@@ -43,18 +43,18 @@ impl std::fmt::Display for SyncMode {
     }
 }
 
-pub use crate::connector::plugin::ffi;
-#[cfg(feature = "connector-kaggle")]
-pub use crate::connector::plugin::kaggle::KaggleConnector;
 #[cfg(feature = "connector-postgres")]
 pub use crate::connector::plugin::PostgresConnector;
 pub use crate::connector::plugin::RemoteDirConnector;
 #[cfg(feature = "connector-web-scrape")]
 pub use crate::connector::plugin::WebScrapeConnector;
+pub use crate::connector::plugin::ffi;
+#[cfg(feature = "connector-kaggle")]
+pub use crate::connector::plugin::kaggle::KaggleConnector;
 pub use crate::connector::{
-    format_fetch_summary, validate_connector_args, ArgSpec, AttachedFileInfo, Connector,
-    ConnectorRegistry, ConnectorSignature, DiscoveredLocation, FetchAction, FetchResults,
-    FetchedSource, MaterializedData, SourceData,
+    ArgSpec, AttachedFileInfo, Connector, ConnectorRegistry, ConnectorSignature,
+    DiscoveredLocation, FetchAction, FetchResults, FetchedSource, MaterializedData, SourceData,
+    format_fetch_summary, validate_connector_args,
 };
 pub use fetch::orchestrate_fetch;
 // Internal helpers used by bundlebase-command's builder. Public so

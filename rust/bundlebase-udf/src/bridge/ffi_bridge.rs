@@ -595,20 +595,24 @@ mod tests {
     fn test_parse_lib_entrypoint_empty_path() {
         let result = parse_lib_entrypoint(":symbol");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Path before ':' cannot be empty"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Path before ':' cannot be empty")
+        );
     }
 
     #[test]
     fn test_parse_lib_entrypoint_empty_symbol() {
         let result = parse_lib_entrypoint("./mylib.so:");
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Symbol after ':' cannot be empty"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Symbol after ':' cannot be empty")
+        );
     }
 
     #[test]
@@ -749,10 +753,12 @@ mod tests {
             input.len(),
         );
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Symbol 'nonexistent_func' not found"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Symbol 'nonexistent_func' not found")
+        );
     }
 
     #[test]

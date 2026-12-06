@@ -1,7 +1,7 @@
 //! One resolved semantic state, derived from ordinary bundle operations.
 use super::operation::{AnyOperation, SemanticTarget};
-use crate::object_id::ColumnId;
 use crate::BundlebaseError;
+use crate::object_id::ColumnId;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -276,12 +276,14 @@ mod tests {
                 .as_deref(),
             Some("first")
         );
-        assert!(!resolve(
-            vec![first.clone(), ClearColumnDescriptionOp::setup(id).into()],
-            &[id]
-        )
-        .columns
-        .contains_key(&id));
+        assert!(
+            !resolve(
+                vec![first.clone(), ClearColumnDescriptionOp::setup(id).into()],
+                &[id]
+            )
+            .columns
+            .contains_key(&id)
+        );
         assert_eq!(
             resolve(
                 vec![ClearColumnDescriptionOp::setup(id).into(), first],
@@ -421,53 +423,69 @@ mod tests {
             SetMetricDescriptionOp::setup("removed", None).into(),
             SetColumnLabelOp::setup(removed, None).into(),
         ] {
-            assert!(super::super::operation::check_semantic_replay(&operation)
-                .expect("semantic operation")
-                .is_ok());
+            assert!(
+                super::super::operation::check_semantic_replay(&operation)
+                    .expect("semantic operation")
+                    .is_ok()
+            );
         }
         let invalid =
             SetAiContextOp::setup(SemanticTarget::Model, Some(json!({"instructions":null}))).into();
-        assert!(super::super::operation::check_semantic_replay(&invalid)
-            .expect("semantic operation")
-            .is_err());
+        assert!(
+            super::super::operation::check_semantic_replay(&invalid)
+                .expect("semantic operation")
+                .is_err()
+        );
     }
 
     #[tokio::test]
     async fn local_edits_validate_targets_and_values() -> Result<(), BundlebaseError> {
         let bundle = crate::Bundle::empty(None).await?;
         let id = ColumnId::generate();
-        assert!(SetColumnLabelOp::setup(id, Some("missing"))
+        assert!(
+            SetColumnLabelOp::setup(id, Some("missing"))
+                .check(&bundle)
+                .await
+                .is_err()
+        );
+        assert!(
+            SetMetricDescriptionOp::setup("missing", Some("missing"))
+                .check(&bundle)
+                .await
+                .is_err()
+        );
+        assert!(
+            DeclareKeyOp::setup(vec![id, id], true)
+                .check(&bundle)
+                .await
+                .is_err()
+        );
+        assert!(
+            SetAiContextOp::setup(
+                SemanticTarget::Model,
+                Some(serde_json::json!({"synonyms": null}))
+            )
             .check(&bundle)
             .await
-            .is_err());
-        assert!(SetMetricDescriptionOp::setup("missing", Some("missing"))
-            .check(&bundle)
-            .await
-            .is_err());
-        assert!(DeclareKeyOp::setup(vec![id, id], true)
-            .check(&bundle)
-            .await
-            .is_err());
-        assert!(SetAiContextOp::setup(
-            SemanticTarget::Model,
-            Some(serde_json::json!({"synonyms": null}))
-        )
-        .check(&bundle)
-        .await
-        .is_err());
+            .is_err()
+        );
         assert!(DropKeyOp::setup(vec![], false).check(&bundle).await.is_ok());
         assert!(DropKeyOp::setup(vec![], true).check(&bundle).await.is_err());
         bundle
             .apply_operation(DefineMetricOp::setup("n", "COUNT(*)").into())
             .await?;
-        assert!(SetMetricExpressionOp::setup("n", "COUNT(*) * 2")
-            .check(&bundle)
-            .await
-            .is_ok());
-        assert!(SetMetricExpressionOp::setup("n", "unknown_function(*)")
-            .check(&bundle)
-            .await
-            .is_err());
+        assert!(
+            SetMetricExpressionOp::setup("n", "COUNT(*) * 2")
+                .check(&bundle)
+                .await
+                .is_ok()
+        );
+        assert!(
+            SetMetricExpressionOp::setup("n", "unknown_function(*)")
+                .check(&bundle)
+                .await
+                .is_err()
+        );
         Ok(())
     }
 }

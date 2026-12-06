@@ -1,13 +1,13 @@
 //! Persistence-specific DELETE coverage. Scan, UPDATE, undo and block-version
 //! semantics are covered by overlay_correctness_e2e and edit_keying_e2e.
 
-use bundlebase::bundle::operation::{AnyOperation, DeleteOp, Operation};
 use bundlebase::bundle::BundleFacade;
+use bundlebase::bundle::operation::{AnyOperation, DeleteOp, Operation};
 use bundlebase::test_utils::{random_memory_dir, test_config, test_datafile};
 use bundlebase_command::BundleBuilderExt;
 use bundlebase_common::BundlebaseError;
 use bundlebase_data::puffin::{self, DeletionVector};
-use bundlebase_io::{writable_dir_from_url, IOReadWriteDir};
+use bundlebase_io::{IOReadWriteDir, writable_dir_from_url};
 use futures::TryStreamExt;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -191,12 +191,13 @@ async fn concurrent_delete_deltas_union_in_both_replay_orders() -> Result<(), Bu
         let meta = dir.writable_subdir("_bundlebase")?;
         let mut edits = Vec::new();
         for file in meta.list_files().await? {
-            if let Some(name) = file.filename() {
-                if name.ends_with(".yaml") && name != bundlebase::bundle::INIT_FILENAME {
-                    let text = meta.file(name)?.read_str().await?.expect("manifest");
-                    if text.contains("message: writer A") || text.contains("message: writer B") {
-                        edits.push(name.to_string());
-                    }
+            if let Some(name) = file.filename()
+                && name.ends_with(".yaml")
+                && name != bundlebase::bundle::INIT_FILENAME
+            {
+                let text = meta.file(name)?.read_str().await?.expect("manifest");
+                if text.contains("message: writer A") || text.contains("message: writer B") {
+                    edits.push(name.to_string());
                 }
             }
         }
@@ -339,16 +340,19 @@ async fn unmatched_delete_emits_no_puffin_or_delete_operation() -> Result<(), Bu
         assert_eq!(builder.delete("\"Index\" = 9999").await?, 0);
         builder.commit("no matching deletes").await?;
         let (yaml, commit, _) = common::latest_commit(dir.as_ref()).await?.expect("commit");
-        assert!(!commit
-            .operations()
-            .iter()
-            .any(|op| matches!(op, AnyOperation::Delete(_))));
+        assert!(
+            !commit
+                .operations()
+                .iter()
+                .any(|op| matches!(op, AnyOperation::Delete(_)))
+        );
         assert!(!yaml.contains(".puffin"));
-        assert!(!dir
-            .list_files()
-            .await?
-            .iter()
-            .any(|file| file.url.path().ends_with(".puffin")));
+        assert!(
+            !dir.list_files()
+                .await?
+                .iter()
+                .any(|file| file.url.path().ends_with(".puffin"))
+        );
     }
     Ok(())
 }

@@ -327,14 +327,14 @@ impl ColumnAccumulator {
         }
 
         // String monotonic tracking (always)
-        if self.is_str_increasing || self.is_str_decreasing {
-            if let Some(ref last) = self.last_str.clone() {
-                if value <= last.as_str() {
-                    self.is_str_increasing = false;
-                }
-                if value >= last.as_str() {
-                    self.is_str_decreasing = false;
-                }
+        if (self.is_str_increasing || self.is_str_decreasing)
+            && let Some(ref last) = self.last_str.clone()
+        {
+            if value <= last.as_str() {
+                self.is_str_increasing = false;
+            }
+            if value >= last.as_str() {
+                self.is_str_decreasing = false;
             }
         }
         self.last_str = Some(value.to_string());

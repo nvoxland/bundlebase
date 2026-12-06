@@ -2,8 +2,8 @@
 
 use crate::BundleBuilderCommand;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::FilterOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::FilterOp;
 use bundlebase_common::BundlebaseError;
 use datafusion::scalar::ScalarValue;
 
@@ -73,9 +73,9 @@ impl BundleBuilderCommand for FilterCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
 
     #[test]
     fn test_parse_filter_simple() {

@@ -4,11 +4,11 @@
 //! barrier, including configuration changes and block replacements, so no check
 //! or apply method observes edits earlier or later than it did during full replay.
 
+use crate::BundlebaseError;
 use crate::bundle::operation::{AnyOperation, DeleteOp, UpdateDataOp};
 use crate::bundle::update_overlay::{PendingUpdates, UpdateOverlay};
 use crate::bundle::{tombstone, update_overlay};
 use crate::object_id::ColumnId;
-use crate::BundlebaseError;
 use arrow::datatypes::DataType;
 use bundlebase_common::{ContentAddress, ContentCategory, ContentFormat, VersionedBlockId};
 use bundlebase_data::puffin::{self, DeletionVector};
@@ -48,14 +48,14 @@ pub(super) async fn consolidate(
         .chain([ops.len()])
     {
         let run = &ops[start..end];
-        if run.len() >= 2 {
-            if let Some(operations) = compact_run(run, data_dir).await? {
-                result.push(Replacement {
-                    start: offset + start,
-                    len: run.len(),
-                    operations,
-                });
-            }
+        if run.len() >= 2
+            && let Some(operations) = compact_run(run, data_dir).await?
+        {
+            result.push(Replacement {
+                start: offset + start,
+                len: run.len(),
+                operations,
+            });
         }
         start = end + 1;
     }
@@ -301,8 +301,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn deletion_union_is_deterministic_and_stops_at_non_edit_operations(
-    ) -> Result<(), BundlebaseError> {
+    async fn deletion_union_is_deterministic_and_stops_at_non_edit_operations()
+    -> Result<(), BundlebaseError> {
         let dir = random_memory_dir();
         let first = delete_file(dir.as_ref(), "first.puffin", &[1, 2]).await?;
         let second = delete_file(dir.as_ref(), "second.puffin", &[2, 3]).await?;
@@ -464,9 +464,11 @@ mod tests {
             .write(Bytes::from_static(b"invalid"))
             .await?;
         let invalid = vec![delete, DeleteOp::new("invalid.puffin", "id = 2").into()];
-        assert!(consolidate_operations(&invalid, dir.as_ref())
-            .await
-            .is_err());
+        assert!(
+            consolidate_operations(&invalid, dir.as_ref())
+                .await
+                .is_err()
+        );
         Ok(())
     }
 }

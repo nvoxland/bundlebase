@@ -1,5 +1,5 @@
-use crate::bundle::operation::Operation;
 use crate::bundle::DataBlock;
+use crate::bundle::operation::Operation;
 use crate::connector::AttachFormat;
 use crate::data::{BlockId, ObjectId};
 use crate::io::readable_file_from_path;
@@ -213,11 +213,7 @@ impl AttachBlockOp {
 
         let read_options = {
             let opts = adapter.read_options();
-            if opts.is_empty() {
-                None
-            } else {
-                Some(opts)
-            }
+            if opts.is_empty() { None } else { Some(opts) }
         };
 
         // Build a lookup from expected_schema (case-sensitive name → pre-reserved ColumnId)
@@ -309,11 +305,7 @@ impl AttachBlockOp {
         // the persisted options so the discovery survives reopen.
         op.read_options = {
             let opts = adapter.read_options();
-            if opts.is_empty() {
-                None
-            } else {
-                Some(opts)
-            }
+            if opts.is_empty() { None } else { Some(opts) }
         };
 
         Ok(op)
@@ -531,18 +523,18 @@ impl Operation for AttachBlockOp {
         pack.add_block(block);
 
         // Add to source's attached_files tracking
-        if let Some(ref source_info) = self.source_info {
-            if let Some(source) = bundle.get_source(&source_info.id) {
-                for batched in &source_info.batch_sources {
-                    source.add_attached_file(
-                        &batched.location,
-                        AttachedFileInfo {
-                            location: self.location.clone(),
-                            version: batched.version.clone(),
-                            bytes: self.bytes,
-                        },
-                    );
-                }
+        if let Some(ref source_info) = self.source_info
+            && let Some(source) = bundle.get_source(&source_info.id)
+        {
+            for batched in &source_info.batch_sources {
+                source.add_attached_file(
+                    &batched.location,
+                    AttachedFileInfo {
+                        location: self.location.clone(),
+                        version: batched.version.clone(),
+                        bytes: self.bytes,
+                    },
+                );
             }
         }
 
@@ -554,8 +546,8 @@ impl Operation for AttachBlockOp {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::io::plugin::object_store::ObjectStoreFile;
     use crate::io::IOReadFile;
+    use crate::io::plugin::object_store::ObjectStoreFile;
     use crate::test_utils::{empty_bundle, for_yaml, test_datafile};
 
     use url::Url;

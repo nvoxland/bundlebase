@@ -8,7 +8,7 @@ use arrow::datatypes::{DataType, Field, Schema};
 use arrow::ffi_stream::ArrowArrayStreamReader;
 use arrow::ffi_stream::FFI_ArrowArrayStream;
 use arrow::record_batch::RecordBatch;
-use bundlebase_sdk::{export_source, Connector, Location, StableUrl};
+use bundlebase_sdk::{Connector, Location, StableUrl, export_source};
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::sync::Arc;
@@ -70,7 +70,7 @@ impl Connector for TestExportSource {
 export_source!(TestExportSource);
 
 // Re-declare the generated extern "C" functions so we can call them from tests.
-extern "C" {
+unsafe extern "C" {
     fn bundlebase_discover(
         args_json: *const std::os::raw::c_char,
         out_json: *mut *mut std::os::raw::c_char,

@@ -2,10 +2,10 @@
 //!
 //! Reuses the CSV reader infrastructure with a tab delimiter.
 
+use crate::DataContext;
+use crate::plugin::ReaderPlugin;
 use crate::plugin::csv_reader::{CsvFormatConfig, CsvReader};
 use crate::plugin::file_reader::FilePlugin;
-use crate::plugin::ReaderPlugin;
-use crate::DataContext;
 use crate::{BlockId, DataReader};
 use arrow_schema::SchemaRef;
 use async_trait::async_trait;

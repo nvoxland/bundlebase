@@ -942,8 +942,8 @@ pub(crate) async fn line_oriented_statistics(
     format: LineOrientedFormat,
     delimiter: u8,
 ) -> Result<datafusion::common::Statistics, BundlebaseError> {
-    use datafusion::common::stats::Precision;
     use datafusion::common::Statistics;
+    use datafusion::common::stats::Precision;
 
     if let Some(lf) = layout_file {
         let layout = load_layout_cached(lf).await?;
@@ -1083,7 +1083,10 @@ mod tests {
         match (&expected, &actual) {
             (None, None) => {}
             (Some(e), Some(a)) => {
-                assert_eq!(e.total_rows, a.total_rows, "total_rows (chunk={chunk_size})");
+                assert_eq!(
+                    e.total_rows, a.total_rows,
+                    "total_rows (chunk={chunk_size})"
+                );
                 assert_eq!(e.file_size, a.file_size, "file_size (chunk={chunk_size})");
                 assert_eq!(e.pages, a.pages, "pages (chunk={chunk_size})");
                 assert_eq!(

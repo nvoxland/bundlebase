@@ -1,10 +1,10 @@
 //! DropConnector command implementation.
 
-use crate::parser::extract_string_content;
 use crate::BundleBuilderCommand;
+use crate::parser::extract_string_content;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::DropConnectorOp;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::operation::DropConnectorOp;
 use bundlebase_common::BundlebaseError;
 use bundlebase_common::Platform;
 
@@ -88,9 +88,9 @@ impl BundleBuilderCommand for DropConnectorCommand {
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod parsing_tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
     use crate::CommandParsing;
+    use crate::parser::parse_command;
     use bundlebase_common::Platform;
 
     #[test]

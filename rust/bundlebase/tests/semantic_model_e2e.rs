@@ -9,7 +9,7 @@ use bundlebase_command::{BundleBuilderExt, BundleFacadeCommandExt};
 use bundlebase_common::BundlebaseError;
 use bundlebase_io::IOReadWriteDir;
 use rstest::rstest;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::Arc;
 
 mod common;
@@ -250,9 +250,11 @@ async fn documents_diff_noop_merge_replace_undo_and_roundtrip(
     ]).await?;
     builder.commit("baseline semantic model").await?;
     let original = builder.semantic_model().await?;
-    assert!(document_operations(&builder, &original, false)
-        .await?
-        .is_empty());
+    assert!(
+        document_operations(&builder, &original, false)
+            .await?
+            .is_empty()
+    );
     builder.apply_semantic_model(&original, false).await?;
     assert!(
         builder.status().is_empty(),
@@ -313,18 +315,22 @@ async fn documents_diff_noop_merge_replace_undo_and_roundtrip(
 
     let replace = merge;
     let diff = document_operations(&builder, &replace, true).await?;
-    assert!(diff
-        .iter()
-        .any(|op| matches!(op, AnyOperation::ClearColumnDescription(_))));
-    assert!(diff
-        .iter()
-        .any(|op| matches!(op, AnyOperation::DropMetric(op) if op.name == "payroll")));
-    assert!(diff
-        .iter()
-        .any(|op| matches!(op, AnyOperation::DropKey(op) if !op.unique)));
-    assert!(diff
-        .iter()
-        .any(|op| matches!(op, AnyOperation::DropKey(op) if op.unique)));
+    assert!(
+        diff.iter()
+            .any(|op| matches!(op, AnyOperation::ClearColumnDescription(_)))
+    );
+    assert!(
+        diff.iter()
+            .any(|op| matches!(op, AnyOperation::DropMetric(op) if op.name == "payroll"))
+    );
+    assert!(
+        diff.iter()
+            .any(|op| matches!(op, AnyOperation::DropKey(op) if !op.unique))
+    );
+    assert!(
+        diff.iter()
+            .any(|op| matches!(op, AnyOperation::DropKey(op) if op.unique))
+    );
     assert!(diff.iter().any(|op| matches!(op, AnyOperation::SetAiContextMember(op) if op.member == "custom" && op.value.is_none())));
     builder.apply_semantic_model(&replace, true).await?;
     let replaced = builder.semantic_state();
@@ -736,11 +742,13 @@ async fn metadata_on_an_opened_view_has_its_own_history() -> Result<(), Bundleba
         child.semantic_state().columns[&id].label.as_deref(),
         Some("View pay")
     );
-    assert!(reopened
-        .semantic_state()
-        .columns
-        .values()
-        .all(|column| column.label.is_none()));
+    assert!(
+        reopened
+            .semantic_state()
+            .columns
+            .values()
+            .all(|column| column.label.is_none())
+    );
     assert_eq!(
         child.semantic_model().await?["datasets"][0]["source"],
         "bundle"

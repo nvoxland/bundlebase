@@ -75,12 +75,14 @@ async fn test_remove() -> Result<(), BundlebaseError> {
         .await?;
     bundle.drop_column("title").await?;
 
-    assert!(!bundle
-        .bundle()
-        .dataframe()
-        .await?
-        .schema()
-        .has_column_with_unqualified_name("title"));
+    assert!(
+        !bundle
+            .bundle()
+            .dataframe()
+            .await?
+            .schema()
+            .has_column_with_unqualified_name("title")
+    );
 
     Ok(())
 }

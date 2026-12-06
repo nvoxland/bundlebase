@@ -3,8 +3,8 @@
 //! Configured on the source via the `SAVE AS` clause of `CREATE SOURCE`.
 //! Controls how data from connectors gets stored in the bundle.
 
-use crate::connector::SourceFormat;
 use crate::BundlebaseError;
+use crate::connector::SourceFormat;
 
 /// How fetched data should be stored.
 ///

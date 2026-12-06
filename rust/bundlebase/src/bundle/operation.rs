@@ -59,7 +59,7 @@ pub use crate::bundle::operation::add_column::AddColumnOp;
 pub use crate::bundle::operation::always_delete::AlwaysDeleteOp;
 pub use crate::bundle::operation::always_update::AlwaysUpdateOp;
 pub use crate::bundle::operation::attach_block::{
-    block_hash, AttachBlockOp, BatchedSource, SharedAttachContext, SourceInfo,
+    AttachBlockOp, BatchedSource, SharedAttachContext, SourceInfo, block_hash,
 };
 pub use crate::bundle::operation::cast_column::CastColumnOp;
 pub use crate::bundle::operation::clear_column_description::ClearColumnDescriptionOp;
@@ -111,12 +111,12 @@ pub use crate::bundle::operation::update_data::UpdateDataOp;
 pub use crate::bundle::operation::update_version::UpdateVersionOp;
 use crate::data::ObjectId;
 use crate::object_id::ColumnId;
-use crate::{versioning, Bundle, BundlebaseError};
+use crate::{Bundle, BundlebaseError, versioning};
 use arrow::datatypes::DataType;
 use datafusion::error::DataFusionError;
 use datafusion::prelude::{DataFrame, SessionContext};
-pub(crate) use semantic_validation::check_semantic_replay;
 pub use semantic_validation::SemanticTarget;
+pub(crate) use semantic_validation::check_semantic_replay;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fmt::{Debug, Display, Formatter};
@@ -401,10 +401,10 @@ pub fn resolve_cast_ops(ops: &[AnyOperation]) -> Vec<bool> {
                 cast_stacks.entry(c.id).or_default().push(i);
             }
             AnyOperation::DropCastColumn(d) => {
-                if let Some(stack) = cast_stacks.get_mut(&d.id) {
-                    if let Some(cancelled) = stack.pop() {
-                        active[cancelled] = false;
-                    }
+                if let Some(stack) = cast_stacks.get_mut(&d.id)
+                    && let Some(cancelled) = stack.pop()
+                {
+                    active[cancelled] = false;
                 }
                 active[i] = false; // the drop itself is never applied directly
             }

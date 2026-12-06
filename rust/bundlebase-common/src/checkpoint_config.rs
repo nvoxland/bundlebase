@@ -1,7 +1,7 @@
 //! Configuration for replay checkpoints and their maintenance.
 
 use crate::config::{ConfigKey, ConfigScope};
-use crate::{config_keys, config_scopes, BundlebaseError, ConfigProvider};
+use crate::{BundlebaseError, ConfigProvider, config_keys, config_scopes};
 use std::time::Duration;
 
 config_scopes!(checkpoint_scopes, {
@@ -79,7 +79,7 @@ pub fn parse_duration(value: &str) -> Result<Duration, BundlebaseError> {
                 "Invalid duration '{}'; expected an integer followed by s, m, h, or d",
                 value
             )
-            .into())
+            .into());
         }
     };
     let amount: u64 = number
@@ -130,16 +130,20 @@ mod tests {
         })?;
         assert_eq!(disabled.every, 0);
         assert!(!disabled.enabled);
-        assert!(CheckpointConfig::from_provider(&TestConfig {
-            every: Some("invalid"),
-            enabled: None
-        })
-        .is_err());
-        assert!(CheckpointConfig::from_provider(&TestConfig {
-            every: None,
-            enabled: Some("invalid")
-        })
-        .is_err());
+        assert!(
+            CheckpointConfig::from_provider(&TestConfig {
+                every: Some("invalid"),
+                enabled: None
+            })
+            .is_err()
+        );
+        assert!(
+            CheckpointConfig::from_provider(&TestConfig {
+                every: None,
+                enabled: Some("invalid")
+            })
+            .is_err()
+        );
         Ok(())
     }
 

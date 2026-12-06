@@ -1,6 +1,6 @@
+use crate::bundle::BundleFacade;
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::operation::Operation;
-use crate::bundle::BundleFacade;
 use crate::object_id::ColumnId;
 use crate::{Bundle, BundlebaseError};
 use datafusion::common::DataFusionError;

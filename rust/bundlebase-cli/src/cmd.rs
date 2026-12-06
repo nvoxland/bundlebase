@@ -112,7 +112,7 @@ pub fn load_config(path: Option<&str>) -> Result<Option<PassedBundleConfig>, Bun
             return Err(BundlebaseError::from(format!(
                 "Unrecognized config file extension '{}'. Use .json, .yaml, or .yml",
                 ext
-            )))
+            )));
         }
     };
 

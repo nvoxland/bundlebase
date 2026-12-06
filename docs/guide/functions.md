@@ -138,7 +138,7 @@ use arrow::array::{ArrayRef, Int64Array};
 use arrow::ffi::{FFI_ArrowArray, FFI_ArrowSchema};
 use std::sync::Arc;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn double_val(
     args: *const *const FFI_ArrowArray,
     arg_schemas: *const *const FFI_ArrowSchema,
@@ -191,12 +191,12 @@ const MANIFEST: &str = r#"{"functions": [
      "input_types": ["Int64"], "return_type": "Int64", "kind": "aggregate"}
 ]}"#;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn bundlebase_functions() -> *const c_char {
     CString::new(MANIFEST).unwrap().into_raw()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn bundlebase_free_manifest(ptr: *const c_char) {
     if !ptr.is_null() {
         drop(CString::from_raw(ptr as *mut c_char));

@@ -6,12 +6,12 @@
 //! pairs each `DropCastColumnOp` with the `CastColumnOp` it cancels — both
 //! are skipped, so the column reverts to the type it had before that cast.
 
-use crate::parser::extract_identifier;
 use crate::BundleBuilderCommand;
+use crate::parser::extract_identifier;
 use crate::{CommandParsing, Rule};
-use bundlebase::bundle::operation::{AnyOperation, DropCastColumnOp};
-use bundlebase::bundle::BundleFacade;
 use bundlebase::BundleBuilder;
+use bundlebase::bundle::BundleFacade;
+use bundlebase::bundle::operation::{AnyOperation, DropCastColumnOp};
 use bundlebase_common::BundlebaseError;
 
 /// Command to drop (cancel) the most recent active cast on a column.
@@ -85,10 +85,10 @@ fn active_cast_depth(ops: &[AnyOperation], id: bundlebase_common::object_id::Col
 #[allow(clippy::unwrap_used)] // Test setup and assertions may panic on failure.
 mod tests {
     use super::*;
-    use crate::parser::parse_command;
     use crate::BundleCommand;
+    use crate::parser::parse_command;
     use arrow_schema::DataType;
-    use bundlebase::bundle::operation::{resolve_cast_ops, CastColumnOp};
+    use bundlebase::bundle::operation::{CastColumnOp, resolve_cast_ops};
     use bundlebase_common::object_id::ColumnId;
 
     #[test]

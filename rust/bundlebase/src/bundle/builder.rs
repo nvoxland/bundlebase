@@ -1,21 +1,21 @@
+use crate::BundleConfig;
+use crate::BundlebaseError;
 use crate::bundle::facade::BundleFacade;
 use crate::bundle::function_entry::FunctionRegistry;
 use crate::bundle::init::InitCommit;
 use crate::bundle::operation::AnyOperation;
 use crate::bundle::operation::{BundleChange, IndexBlocksOp, Operation, SharedAttachContext};
-use crate::bundle::{bundle_schema, sql, AlwaysUpdateRule, Bundle, ReportEntry};
-use crate::bundle::{commit, Pack, INIT_FILENAME, META_DIR};
+use crate::bundle::{AlwaysUpdateRule, Bundle, ReportEntry, bundle_schema, sql};
+use crate::bundle::{INIT_FILENAME, META_DIR, Pack, commit};
 use crate::bundle_config::{PassedBundleConfig, Scope};
 use crate::data::{BlockId, ObjectId, VersionedBlockId};
 use crate::index::IndexDefinition;
-use crate::io::{writable_dir_from_str, writable_dir_from_url, write_yaml, IOReadWriteDir};
+use crate::io::{IOReadWriteDir, writable_dir_from_str, writable_dir_from_url, write_yaml};
 use crate::source::ConnectorRegistry;
-use crate::BundleConfig;
-use crate::BundlebaseError;
 use arrow::array::{Int32Array, RecordBatch, StringArray};
 use arrow_schema::{DataType, Field, Schema, SchemaRef};
 use async_trait::async_trait;
-use bundlebase_common::command_response::{single_batch_stream, CommandResponse, OutputShape};
+use bundlebase_common::command_response::{CommandResponse, OutputShape, single_batch_stream};
 use bundlebase_common::impl_dyn_command_response;
 use chrono::DateTime;
 use datafusion::execution::SendableRecordBatchStream;
@@ -369,14 +369,14 @@ impl BundleBuilder {
         new_bundle.detach_for_extend()?;
 
         // If data_dir is provided and not empty, use it; otherwise keep the current bundle's data_dir
-        if let Some(dir) = data_dir {
-            if !dir.is_empty() {
-                let new_data_dir = writable_dir_from_str(dir, bundle.config()).await?;
-                if *new_data_dir.url() != bundle.url() {
-                    *new_bundle.last_manifest_version.write() = 0;
-                }
-                *new_bundle.data_dir.write() = new_data_dir;
+        if let Some(dir) = data_dir
+            && !dir.is_empty()
+        {
+            let new_data_dir = writable_dir_from_str(dir, bundle.config()).await?;
+            if *new_data_dir.url() != bundle.url() {
+                *new_bundle.last_manifest_version.write() = 0;
             }
+            *new_bundle.data_dir.write() = new_data_dir;
         }
 
         let builder = Arc::new(BundleBuilder {
@@ -568,10 +568,10 @@ impl BundleBuilder {
         let active_prefix = active_snapshot
             .as_ref()
             .map(|change| (change.id, change.operations.len()));
-        if let Some(change) = active_snapshot {
-            if !change.operations.is_empty() || !self.edits.read().current_is_empty() {
-                changes.push(change);
-            }
+        if let Some(change) = active_snapshot
+            && (!change.operations.is_empty() || !self.edits.read().current_is_empty())
+        {
+            changes.push(change);
         }
         for change in &changes {
             for op in &change.operations {
@@ -704,12 +704,11 @@ impl BundleBuilder {
         // Clear status and pending deletes/updates now that the operations
         // have been persisted
         self.status.write().clear();
-        if let Some((id, count)) = active_prefix {
-            if let Some(active) = self.in_progress_change.write().as_mut() {
-                if active.id == id {
-                    active.operations.drain(..count);
-                }
-            }
+        if let Some((id, count)) = active_prefix
+            && let Some(active) = self.in_progress_change.write().as_mut()
+            && active.id == id
+        {
+            active.operations.drain(..count);
         }
         self.edits.write().clear();
         self.flushed_block_state
@@ -972,14 +971,14 @@ impl BundleBuilder {
         let flushed = self
             .flushed_block_state
             .load(std::sync::atomic::Ordering::Relaxed);
-        if flushed || discarded.is_some_and(|c| !c.operations.is_empty()) {
-            if let Err(restore_err) = self.restore_uncommitted_state().await {
-                return Err(format!(
-                    "Command failed ({}) and restoring the pre-command state also failed: {}",
-                    cause, restore_err
-                )
-                .into());
-            }
+        if (flushed || discarded.is_some_and(|c| !c.operations.is_empty()))
+            && let Err(restore_err) = self.restore_uncommitted_state().await
+        {
+            return Err(format!(
+                "Command failed ({}) and restoring the pre-command state also failed: {}",
+                cause, restore_err
+            )
+            .into());
         }
         Ok(())
     }

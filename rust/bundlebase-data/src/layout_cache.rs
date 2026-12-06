@@ -6,8 +6,8 @@
 use crate::page_map::PageMap;
 use lazy_static::lazy_static;
 use lru::LruCache;
-use opentelemetry::metrics::Counter;
 use opentelemetry::KeyValue;
+use opentelemetry::metrics::Counter;
 use parking_lot::Mutex;
 use std::num::NonZeroUsize;
 use std::sync::Arc;

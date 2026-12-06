@@ -1,7 +1,7 @@
 //! Configuration scope — a normalized, boundary-aware scope identifier.
 
-use crate::config::ConfigScope;
 use crate::BundlebaseError;
+use crate::config::ConfigScope;
 use serde::Serialize;
 use std::fmt;
 

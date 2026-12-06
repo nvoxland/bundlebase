@@ -9,7 +9,7 @@ use bundlebase_command::OutputShape;
 use bundlebase_common::BundlebaseError;
 use datafusion::execution::SendableRecordBatchStream;
 use futures::StreamExt;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Downcast to a concrete array and produce a typed JSON value, falling back
 /// to the display string if the concrete type doesn't match the declared

@@ -9,6 +9,10 @@
 //! Input FFI arrays are borrowed (not consumed). The caller retains ownership.
 //! Output FFI arrays are written to caller-provided buffers and the caller takes ownership.
 
+// Each exported function is a raw-pointer FFI shim whose whole body is
+// unsafe; an `unsafe` block around every body would add nothing.
+#![allow(unsafe_op_in_unsafe_fn)]
+
 use arrow::array::{ArrayRef, Int64Array};
 use arrow::ffi::{FFI_ArrowArray, FFI_ArrowSchema};
 use std::ffi::{c_char, c_void, CString};
@@ -20,7 +24,7 @@ use std::sync::Arc;
 ///
 /// # Safety
 /// Called via FFI. Caller must provide valid pointers.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn double_val(
     args: *const *const FFI_ArrowArray,
     arg_schemas: *const *const FFI_ArrowSchema,
@@ -84,7 +88,7 @@ struct SumState {
     sum: i64,
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn int_sum_create_state() -> *mut c_void {
     let state = Box::new(SumState { sum: 0 });
     Box::into_raw(state) as *mut c_void
@@ -92,7 +96,7 @@ pub extern "C" fn int_sum_create_state() -> *mut c_void {
 
 /// # Safety
 /// Called via FFI. `state` must be a valid pointer from `int_sum_create_state`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn int_sum_accumulate(
     state: *mut c_void,
     args: *const *const FFI_ArrowArray,
@@ -144,7 +148,7 @@ unsafe fn int_sum_accumulate_impl(
 
 /// # Safety
 /// Called via FFI. `state` must be a valid pointer from `int_sum_create_state`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn int_sum_evaluate(
     state: *mut c_void,
     out_array: *mut FFI_ArrowArray,
@@ -172,7 +176,7 @@ pub unsafe extern "C" fn int_sum_evaluate(
 
 /// # Safety
 /// Called via FFI. `state` must be a valid pointer from `int_sum_create_state`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn int_sum_free_state(state: *mut c_void) {
     if !state.is_null() {
         drop(Box::from_raw(state as *mut SumState));
@@ -185,7 +189,7 @@ pub unsafe extern "C" fn int_sum_free_state(state: *mut c_void) {
 // 1_000_000 marker per merged partial, so a merged result proves which C
 // function ran (bb-dvo.8 wiring test).
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn merge_probe_create_state() -> *mut c_void {
     let state = Box::new(SumState { sum: 0 });
     Box::into_raw(state) as *mut c_void
@@ -193,7 +197,7 @@ pub extern "C" fn merge_probe_create_state() -> *mut c_void {
 
 /// # Safety
 /// Called via FFI. `state` must be a valid pointer from `merge_probe_create_state`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn merge_probe_accumulate(
     state: *mut c_void,
     args: *const *const FFI_ArrowArray,
@@ -213,7 +217,7 @@ pub unsafe extern "C" fn merge_probe_accumulate(
 
 /// # Safety
 /// Called via FFI. `state` must be a valid pointer from `merge_probe_create_state`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn merge_probe_merge(
     state: *mut c_void,
     args: *const *const FFI_ArrowArray,
@@ -233,7 +237,7 @@ pub unsafe extern "C" fn merge_probe_merge(
 
 /// # Safety
 /// Called via FFI. `state` must be a valid pointer from `merge_probe_create_state`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn merge_probe_evaluate(
     state: *mut c_void,
     out_array: *mut FFI_ArrowArray,
@@ -246,7 +250,7 @@ pub unsafe extern "C" fn merge_probe_evaluate(
 
 /// # Safety
 /// Called via FFI. `state` must be a valid pointer from `merge_probe_create_state`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn merge_probe_free_state(state: *mut c_void) {
     int_sum_free_state(state)
 }
@@ -258,7 +262,7 @@ const MANIFEST_JSON: &str = r#"{"functions": [
     {"name": "int_sum", "symbol": "int_sum", "input_types": ["Int64"], "return_type": "Int64", "kind": "aggregate"}
 ]}"#;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn bundlebase_functions() -> *const c_char {
     let c_str = CString::new(MANIFEST_JSON).expect("CString creation failed");
     c_str.into_raw() as *const c_char
@@ -266,7 +270,7 @@ pub extern "C" fn bundlebase_functions() -> *const c_char {
 
 /// # Safety
 /// `ptr` must be a pointer returned by `bundlebase_functions`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn bundlebase_free_manifest(ptr: *const c_char) {
     if !ptr.is_null() {
         drop(CString::from_raw(ptr as *mut c_char));

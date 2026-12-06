@@ -9,14 +9,14 @@
 //! Remote tar archives must contain a `_bundlebase_manifest.json` as the first entry
 //! (written by `export_tar()`). This enables O(1) startup via two range requests.
 
-use crate::registry::IOFactory;
 use crate::BundlebaseError;
 use crate::ConfigProvider;
+use crate::registry::IOFactory;
 use crate::{FileInfo, IOReadDir, IOReadFile, IOReadWriteDir, IOReadWriteFile};
 use async_trait::async_trait;
 use bytes::Bytes;
-use futures::stream::{self, BoxStream, StreamExt, TryStreamExt};
 use futures::FutureExt;
+use futures::stream::{self, BoxStream, StreamExt, TryStreamExt};
 use object_store::path::Path as ObjectPath;
 use object_store::{
     CopyOptions, GetOptions, GetResult, ListResult, MultipartUpload, ObjectMeta, ObjectStore,
@@ -28,8 +28,8 @@ use std::fmt::{Debug, Display};
 use std::fs::File;
 use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tar::{Archive, Builder, Header};
 use url::Url;
 
@@ -116,7 +116,7 @@ impl TarObjectStore {
                 return Err(object_store::Error::Generic {
                     store: "TarObjectStore",
                     source: Box::new(e),
-                })
+                });
             }
         };
 
@@ -1835,10 +1835,12 @@ mod tests {
         let url = Url::parse("file:///data.tar").unwrap();
         let result = parse_tar_url(&url, &config);
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("Expected 'tar+<scheme>'"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Expected 'tar+<scheme>'")
+        );
     }
 
     #[test]
@@ -1847,10 +1849,12 @@ mod tests {
         let url = Url::parse("tar+file:///data/file.txt").unwrap();
         let result = parse_tar_url(&url, &config);
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("must contain .tar"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("must contain .tar")
+        );
     }
 
     #[test]
@@ -2120,8 +2124,10 @@ mod tests {
         assert!(factory.supports_write(&Url::parse("tar+file:///data.tar/file.txt").unwrap()));
         assert!(!factory.supports_write(&Url::parse("tar+s3://bucket/data.tar/file.txt").unwrap()));
         assert!(!factory.supports_write(&Url::parse("tar+gs://bucket/data.tar/file.txt").unwrap()));
-        assert!(!factory
-            .supports_write(&Url::parse("tar+azure://container/data.tar/file.txt").unwrap()));
+        assert!(
+            !factory
+                .supports_write(&Url::parse("tar+azure://container/data.tar/file.txt").unwrap())
+        );
     }
 
     // Range / head support tests (TarObjectStore)
@@ -2369,8 +2375,8 @@ mod tests {
 
     /// Build a ReadOnlyTarObjectStore over a two-entry manifest archive,
     /// recording all range requests made against the backing store.
-    async fn readonly_store_with_recorder(
-    ) -> (ReadOnlyTarObjectStore, Arc<RwLock<Vec<Option<GetRange>>>>) {
+    async fn readonly_store_with_recorder()
+    -> (ReadOnlyTarObjectStore, Arc<RwLock<Vec<Option<GetRange>>>>) {
         let tar_buffer = build_manifest_tar(&[
             ("hello.txt", b"hello"),
             ("data/alpha.bin", b"abcdefghijklmnopqrstuvwxyz"),
