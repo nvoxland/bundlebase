@@ -12,7 +12,7 @@ use arrow_flight::sql::{
 };
 use arrow_flight::{FlightDescriptor, FlightEndpoint, FlightInfo, Ticket};
 use arrow_flight::{IpcMessage, SchemaAsIpc};
-use bundlebase::{catalog_tables, BUNDLE_INFO_SCHEMA, CATALOG_NAME, DEFAULT_SCHEMA};
+use bundlebase::{catalog_tables, BUNDLE_INFO_SCHEMA, DEFAULT_SCHEMA};
 use bytes::Bytes;
 use futures::TryStreamExt;
 use once_cell::sync::Lazy;
@@ -130,7 +130,7 @@ pub fn get_flight_info_catalogs(
 }
 
 /// Get catalogs data.
-pub fn do_get_catalogs() -> Result<Response<DoGetStream>, Status> {
+pub fn do_get_catalogs(catalog_name: &str) -> Result<Response<DoGetStream>, Status> {
     let schema = Arc::new(Schema::new(vec![arrow::datatypes::Field::new(
         "catalog_name",
         arrow::datatypes::DataType::Utf8,
@@ -141,7 +141,7 @@ pub fn do_get_catalogs() -> Result<Response<DoGetStream>, Status> {
     let batch = RecordBatch::try_new(
         schema.clone(),
         vec![Arc::new(arrow::array::StringArray::from(vec![
-            CATALOG_NAME,
+            catalog_name,
         ]))],
     )
     .map_err(|e| Status::internal(format!("Failed to create batch: {}", e)))?;
@@ -181,18 +181,21 @@ pub fn get_flight_info_schemas(
 
 /// Get schemas data.
 /// `function_namespaces` contains unique namespace names from registered functions.
-pub fn do_get_schemas(function_namespaces: &[String]) -> Result<Response<DoGetStream>, Status> {
+pub fn do_get_schemas(
+    catalog_name: &str,
+    function_namespaces: &[String],
+) -> Result<Response<DoGetStream>, Status> {
     let schema = Arc::new(Schema::new(vec![
         arrow::datatypes::Field::new("catalog_name", arrow::datatypes::DataType::Utf8, true),
         arrow::datatypes::Field::new("db_schema_name", arrow::datatypes::DataType::Utf8, false),
     ]));
 
     // Built-in schemas + function namespace schemas
-    let mut catalog_names: Vec<Option<&str>> = vec![Some(CATALOG_NAME), Some(CATALOG_NAME)];
+    let mut catalog_names: Vec<Option<&str>> = vec![Some(catalog_name), Some(catalog_name)];
     let mut schema_names: Vec<&str> = vec![DEFAULT_SCHEMA, BUNDLE_INFO_SCHEMA];
 
     for ns in function_namespaces {
-        catalog_names.push(Some(CATALOG_NAME));
+        catalog_names.push(Some(catalog_name));
         schema_names.push(ns.as_str());
     }
 
@@ -368,6 +371,7 @@ fn serialize_schema_to_ipc(schema: &Schema) -> Result<Vec<u8>, Status> {
 /// If `bundle_schema` is provided, it will be used for the "default.bundle" table schema.
 /// `function_entries` contains (namespace, function_name) pairs for registered functions.
 pub fn do_get_tables(
+    catalog_name: &str,
     cmd: CommandGetTables,
     bundle_schema: Option<Arc<Schema>>,
     function_entries: &[bundlebase_common::NamespacedName],
@@ -425,7 +429,7 @@ pub fn do_get_tables(
         .filter(|(schema_name, table_name, table_type)| {
             // Filter by catalog (if specified)
             if let Some(ref catalog) = cmd.catalog {
-                if catalog != CATALOG_NAME {
+                if catalog != catalog_name {
                     return false;
                 }
             }
@@ -450,7 +454,7 @@ pub fn do_get_tables(
         .collect();
 
     // Build arrays from filtered results
-    let catalogs: Vec<Option<&str>> = filtered_tables.iter().map(|_| Some(CATALOG_NAME)).collect();
+    let catalogs: Vec<Option<&str>> = filtered_tables.iter().map(|_| Some(catalog_name)).collect();
     let schemas: Vec<Option<&str>> = filtered_tables
         .iter()
         .map(|(s, _, _)| Some(s.as_str()))

@@ -323,6 +323,10 @@ pub trait BundleFacade: Send + Sync {
     /// earlier commit (usually another writer's) already changed their target.
     fn replay_skips(&self) -> Vec<crate::bundle::ReplaySkip>;
 
+    /// Name of the catalog that holds this bundle's tables
+    /// (`system.catalog_name`, read when the bundle was created or opened).
+    fn catalog_name(&self) -> String;
+
     /// Returns the current always-delete rules (WHERE clauses)
     fn always_delete_rules(&self) -> Vec<String>;
 

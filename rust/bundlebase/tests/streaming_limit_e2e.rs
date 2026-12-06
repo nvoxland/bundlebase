@@ -4,8 +4,8 @@
 //! query silently returns fewer rows than survive.
 //!
 //! This lives in its own test binary because it forces the streaming path by
-//! shrinking the global block cache via `BUNDLEBASE_BLOCK_CACHE_BYTES`, which
-//! is read once at first cache use.
+//! shrinking the global block cache with `system.block_cache_size`, which
+//! every bundle in the process shares.
 
 use bundlebase::bundle::BundleFacade;
 use bundlebase::test_utils::{random_memory_dir, test_datafile};
@@ -17,13 +17,18 @@ mod common;
 
 #[tokio::test]
 async fn test_limit_after_deletes_on_streaming_scan() -> Result<(), BundlebaseError> {
-    // Must run before anything touches GLOBAL_BLOCK_CACHE: a 1-byte budget
-    // rejects every block, forcing the constant-memory streaming scan path.
-    std::env::set_var("BUNDLEBASE_BLOCK_CACHE_BYTES", "1");
+    // A 1-byte budget rejects every block, forcing the constant-memory
+    // streaming scan path.
     common::init_catalog();
+    let mut config = bundlebase::bundle_config::PassedBundleConfig::new();
+    config.set(
+        &bundlebase::bundle_config::Scope::try_from("system")?,
+        "block_cache_size",
+        "1",
+    );
 
     let data_dir = random_memory_dir();
-    let builder = bundlebase::BundleBuilder::create(data_dir.url().as_str(), None).await?;
+    let builder = bundlebase::BundleBuilder::create(data_dir.url().as_str(), Some(config)).await?;
     builder
         .attach(test_datafile("userdata.parquet"), None)
         .await?;

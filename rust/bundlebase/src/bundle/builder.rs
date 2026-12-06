@@ -1642,6 +1642,10 @@ impl BundleFacade for BundleBuilder {
         self.bundle.replay_skips()
     }
 
+    fn catalog_name(&self) -> String {
+        self.bundle.catalog_name()
+    }
+
     fn reports(&self) -> HashMap<String, ReportEntry> {
         self.bundle.reports()
     }

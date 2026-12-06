@@ -60,6 +60,14 @@ impl FlightTestServer {
 
     /// Start a new Flight SQL test server with the given bundle path.
     pub async fn start_with_bundle_path(bundle_path: &str) -> Self {
+        Self::start_with_bundle_path_and_config(bundle_path, None).await
+    }
+
+    /// Start a new Flight SQL test server that opens its bundle with `config`.
+    pub async fn start_with_bundle_path_and_config(
+        bundle_path: &str,
+        config: Option<bundlebase::PassedBundleConfig>,
+    ) -> Self {
         let port = get_available_port();
         let addr: SocketAddr = format!("127.0.0.1:{}", port)
             .parse()
@@ -67,7 +75,7 @@ impl FlightTestServer {
 
         let flight_service = FlightService::new(
             bundle_path.to_string(),
-            None,
+            config,
             false, // read_only: false - tests need to modify bundle
             BundlebaseAuthenticator::default(),
         );

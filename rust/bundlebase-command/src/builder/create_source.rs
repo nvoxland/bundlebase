@@ -82,43 +82,17 @@ fn default_min_batch_bytes(save_as: Option<&str>) -> Option<usize> {
 
 /// Parse a size string like "10M", "500K", "1G", or their KB/MB/GB/TB variants.
 fn parse_min_batch(s: &str) -> Result<usize, BundlebaseError> {
-    let s = s.trim();
-    let s_upper = s.to_uppercase();
-    let (num_str, multiplier) = if let Some(n) = s_upper.strip_suffix("TB") {
-        (n.trim(), 1_024usize.pow(4))
-    } else if let Some(n) = s_upper.strip_suffix('T') {
-        (n.trim(), 1_024usize.pow(4))
-    } else if let Some(n) = s_upper.strip_suffix("GB") {
-        (n.trim(), 1_024usize.pow(3))
-    } else if let Some(n) = s_upper.strip_suffix('G') {
-        (n.trim(), 1_024usize.pow(3))
-    } else if let Some(n) = s_upper.strip_suffix("MB") {
-        (n.trim(), 1_024usize.pow(2))
-    } else if let Some(n) = s_upper.strip_suffix('M') {
-        (n.trim(), 1_024usize.pow(2))
-    } else if let Some(n) = s_upper.strip_suffix("KB") {
-        (n.trim(), 1_024usize)
-    } else if let Some(n) = s_upper.strip_suffix('K') {
-        (n.trim(), 1_024usize)
-    } else {
+    // A bare number is refused: MIN BATCH sizes are written with a unit.
+    if s.trim().chars().all(|c| c.is_ascii_digit()) {
         return Err(format!(
             "Invalid MIN BATCH value '{}'. Use a human-readable size like 15M or 3G.",
-            s
+            s.trim()
         )
         .into());
-    };
-
-    let n = num_str.parse::<usize>().map_err(|_| {
+    }
+    bundlebase_common::byte_size::parse_byte_size(s).map_err(|reason| {
         BundlebaseError::from(format!(
-            "Invalid MIN BATCH value '{}'. Use a human-readable size like 15M or 3G.",
-            s
-        ))
-    })?;
-
-    n.checked_mul(multiplier).ok_or_else(|| {
-        BundlebaseError::from(format!(
-            "MIN BATCH value '{}' is too large to fit in memory size limits.",
-            s
+            "Invalid MIN BATCH value: {reason}. Use a human-readable size like 15M or 3G."
         ))
     })
 }

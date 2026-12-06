@@ -40,9 +40,10 @@ pub fn register_schema_providers(
     ctx: &SessionContext,
     facade: Weak<dyn BundleFacade>,
 ) -> Result<(), BundlebaseError> {
-    let catalog = ctx
-        .catalog(CATALOG_NAME)
-        .expect("Default catalog not found");
+    let catalog_name = ctx.state().config_options().catalog.default_catalog.clone();
+    let catalog = ctx.catalog(&catalog_name).ok_or_else(|| {
+        BundlebaseError::from(format!("Default catalog '{catalog_name}' not found"))
+    })?;
 
     // Register temp schema (doesn't need facade)
     catalog.register_schema("temp", Arc::new(MemorySchemaProvider::new()))?;

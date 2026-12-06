@@ -801,3 +801,110 @@ async fn test_handshake_succeeds_without_request_body() {
 
     let _ = shutdown_tx.send(());
 }
+
+/// The memory pool is shared by every session in the server process, so one
+/// session must not change `system.max_memory` for all of them. The server
+/// takes the limit when it starts.
+#[tokio::test]
+async fn test_set_config_max_memory_is_rejected() {
+    let mut server = FlightTestServer::start().await;
+    let sql = "SET CONFIG max_memory = '50%' FOR 'system'";
+    for result in [
+        execute_query(&mut server, sql).await,
+        execute_query_direct(&mut server, sql).await,
+    ] {
+        let err = result.expect_err("SET CONFIG system.max_memory must fail on a server");
+        assert!(err.contains("max_memory"), "unexpected error: {err}");
+    }
+    // Control: another key can still be set.
+    execute_query(&mut server, "SET CONFIG region = 'us-west-2' FOR 's3'")
+        .await
+        .expect("SET CONFIG of another key must work");
+}
+
+async fn metadata_strings(
+    server: &mut FlightTestServer,
+    info: arrow_flight::FlightInfo,
+    column: &str,
+) -> Vec<String> {
+    let mut values = Vec::new();
+    for endpoint in info.endpoint {
+        let ticket = endpoint.ticket.expect("ticket");
+        let batches: Vec<RecordBatch> = server
+            .client_mut()
+            .do_get(ticket)
+            .await
+            .expect("do_get")
+            .try_collect()
+            .await
+            .expect("collect");
+        for batch in batches {
+            let col = batch
+                .column_by_name(column)
+                .expect("column")
+                .as_any()
+                .downcast_ref::<arrow::array::StringArray>()
+                .expect("utf8")
+                .clone();
+            values.extend((0..arrow::array::Array::len(&col)).map(|i| col.value(i).to_string()));
+        }
+    }
+    values
+}
+
+/// A server started with `system.catalog_name` reports that name in its
+/// catalog metadata and answers queries that use it.
+#[tokio::test]
+async fn test_catalog_name_from_server_config() {
+    common::init_catalog();
+    let bundle_path = format!(
+        "memory:///flight_catalog_{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time")
+            .as_nanos()
+    );
+    let builder = bundlebase::BundleBuilder::create(&bundle_path, None)
+        .await
+        .expect("create");
+    builder.commit("Initial commit").await.expect("commit");
+
+    let mut config = bundlebase::PassedBundleConfig::new();
+    config.set(
+        &bundlebase::bundle_config::Scope::try_from("system").expect("scope"),
+        "catalog_name",
+        "sales",
+    );
+    let mut server =
+        FlightTestServer::start_with_bundle_path_and_config(&bundle_path, Some(config)).await;
+
+    let info = server
+        .client_mut()
+        .get_catalogs()
+        .await
+        .expect("get_catalogs");
+    assert_eq!(
+        metadata_strings(&mut server, info, "catalog_name").await,
+        vec!["sales"]
+    );
+
+    let info = server
+        .client_mut()
+        .get_tables(arrow_flight::sql::CommandGetTables {
+            catalog: Some("sales".to_string()),
+            db_schema_filter_pattern: Some("default".to_string()),
+            table_name_filter_pattern: Some("bundle".to_string()),
+            table_types: vec![],
+            include_schema: false,
+        })
+        .await
+        .expect("get_tables");
+    assert_eq!(
+        metadata_strings(&mut server, info, "catalog_name").await,
+        vec!["sales"]
+    );
+
+    execute_query(&mut server, "SELECT * FROM sales.default.bundle")
+        .await
+        .expect("query with the catalog name");
+}

@@ -1,6 +1,7 @@
 #![deny(clippy::unwrap_used)]
 
 pub mod arrow_types;
+pub mod byte_size;
 pub mod checkpoint_config;
 pub mod command_response;
 pub mod content_address;

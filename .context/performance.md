@@ -75,6 +75,22 @@ When consuming data through `stream_batches()` / `as_pyarrow_stream()` (Python) 
 
 ---
 
+## Memory Limits
+
+- **Query execution:** every bundle runtime in a process shares one memory
+  pool (`rust/bundlebase/src/memory.rs`). Its limit is `system.max_memory`
+  (default 50% of system memory). Operators that can spill (sort, aggregate)
+  write to temporary files at the limit; others fail with `ResourcesExhausted`.
+  The limit can change at run time (`SET CONFIG`); a new limit applies to new
+  reservations. Sorting needs room for DataFusion's sort-spill reservation
+  (`datafusion.execution.sort_spill_reservation_bytes`, 10 MB by default per
+  sort) under the limit, or it cannot spill.
+- **Block cache:** decoded blocks are cached outside the pool, with their own
+  budget, `system.block_cache_size` (default 500 MB). Layout and index caches
+  are also outside the pool.
+- Both keys are runtime-only (never stored in a bundle) and process-wide; a
+  Flight server rejects `SET CONFIG` for them.
+
 ## Streaming Execution Architecture
 
 ### How Streaming Works

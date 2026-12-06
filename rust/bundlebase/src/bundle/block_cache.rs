@@ -60,6 +60,19 @@ impl BlockCache {
         self.inner.lock().cache.get(key).cloned()
     }
 
+    /// Change the budget, evicting least-recently-used blocks until the
+    /// cache fits. A budget of 0 empties the cache and turns it off.
+    pub fn set_budget(&self, budget_bytes: usize) {
+        let mut inner = self.inner.lock();
+        inner.budget_bytes = budget_bytes;
+        while inner.current_bytes > budget_bytes {
+            match inner.cache.pop_lru() {
+                Some((_, evicted)) => inner.current_bytes -= evicted.size_bytes,
+                None => break,
+            }
+        }
+    }
+
     /// The configured memory budget in bytes.
     pub fn budget_bytes(&self) -> usize {
         self.inner.lock().budget_bytes
@@ -160,19 +173,9 @@ impl BlockCache {
 }
 
 lazy_static! {
-    /// Global singleton block cache instance.
-    ///
-    /// Budget can be configured via `BUNDLEBASE_BLOCK_CACHE_BYTES` environment variable.
-    /// Defaults to 500 MB if not set or invalid.
-    pub static ref GLOBAL_BLOCK_CACHE: BlockCache = {
-        let budget = std::env::var("BUNDLEBASE_BLOCK_CACHE_BYTES")
-            .ok()
-            .and_then(|s| s.parse::<usize>().ok())
-            .unwrap_or(DEFAULT_CACHE_BUDGET_BYTES);
-
-        log::debug!("Initializing global block cache with {} byte budget", budget);
-        BlockCache::new(budget)
-    };
+    /// Global singleton block cache instance. Its budget is the config key
+    /// `system.block_cache_size` (see `crate::memory`).
+    pub static ref GLOBAL_BLOCK_CACHE: BlockCache = BlockCache::new(DEFAULT_CACHE_BUDGET_BYTES);
 }
 
 #[cfg(test)]
@@ -186,6 +189,28 @@ mod tests {
         let schema = StdArc::new(Schema::new(vec![Field::new("x", DataType::Int64, false)]));
         let array = Int64Array::from((0..rows as i64).collect::<Vec<_>>());
         RecordBatch::try_new(schema, vec![StdArc::new(array)]).expect("batch")
+    }
+
+    #[test]
+    fn test_set_budget_evicts_down_to_new_budget() {
+        let cache = BlockCache::new(10 * 1024 * 1024);
+        let batch = make_batch(10_000);
+        let size = batch.get_array_memory_size();
+        cache.insert("a".to_string(), vec![batch.clone()]);
+        cache.insert("b".to_string(), vec![batch.clone()]);
+        assert_eq!(cache.len(), 2);
+
+        cache.set_budget(size * 3 / 2);
+        assert_eq!(cache.budget_bytes(), size * 3 / 2);
+        assert_eq!(cache.len(), 1, "one block must be evicted");
+        assert!(
+            cache.get("b").is_some(),
+            "the most recently used block stays"
+        );
+        assert!(cache.current_bytes() <= size * 3 / 2);
+
+        cache.set_budget(0);
+        assert!(cache.is_empty());
     }
 
     #[test]

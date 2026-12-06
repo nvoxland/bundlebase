@@ -76,7 +76,6 @@ use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::operation::UpdateVersionOp;
 use crate::bundle_config::PassedBundleConfig;
 use crate::bundle_config::Scope;
-use crate::catalog::CATALOG_NAME;
 use crate::data::{BlockId, DataReaderFactory, ObjectId, VersionedBlockId};
 use crate::function::VersionFunction;
 use crate::index::IndexDefinition;
@@ -92,6 +91,7 @@ use crate::ConfigProvider;
 use crate::{BundleConfig, BundlebaseError};
 use arrow_schema::SchemaRef;
 use async_trait::async_trait;
+use bundlebase_common::system_config::CATALOG_NAME_CFG;
 use datafusion::datasource::object_store::ObjectStoreUrl;
 use datafusion::execution::SendableRecordBatchStream;
 use datafusion::logical_expr::{LogicalPlan, ScalarUDF};
@@ -350,6 +350,27 @@ impl Clone for Bundle {
     }
 }
 
+/// The catalog name from `system.catalog_name`: a letter or `_`, then
+/// letters, digits or `_`.
+fn configured_catalog_name(config: &dyn ConfigProvider) -> Result<String, BundlebaseError> {
+    let name = config
+        .get(&CATALOG_NAME_CFG)?
+        .unwrap_or_else(|| crate::catalog::CATALOG_NAME.to_string());
+    let mut chars = name.chars();
+    let valid = chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if !valid {
+        return Err(format!(
+            "Invalid system.catalog_name '{name}': use a letter or '_' followed by \
+             letters, digits or '_'."
+        )
+        .into());
+    }
+    Ok(name)
+}
+
 impl Bundle {
     /// Creates an empty bundle wrapped in Arc with schema providers registered.
     ///
@@ -363,8 +384,14 @@ impl Bundle {
         let storage = Arc::new(DataStorage::new());
         let connector_registry = Arc::new(RwLock::new(ConnectorRegistry::new()));
 
+        let bundle_config = Arc::new(BundleConfig::new(passed_config.as_ref())?);
+        let config_provider: Arc<dyn ConfigProvider> =
+            Arc::clone(&bundle_config) as Arc<dyn ConfigProvider>;
+        crate::memory::apply_configured_process_settings(&bundle_config)?;
+        let catalog_name = configured_catalog_name(config_provider.as_ref())?;
+
         let mut config = SessionConfig::new()
-            .with_default_catalog_and_schema(CATALOG_NAME, "default")
+            .with_default_catalog_and_schema(&catalog_name, "default")
             // `SHOW TABLES`, `SHOW COLUMNS FROM <t>`, and `SELECT * FROM
             // information_schema.*` all require this. Bundlebase has its
             // own `bundle_info.*` views, but users reach for `SHOW
@@ -374,10 +401,6 @@ impl Bundle {
         let options = config.options_mut();
         options.sql_parser.enable_ident_normalization = false;
 
-        let bundle_config = Arc::new(BundleConfig::new(passed_config.as_ref())?);
-        let config_provider: Arc<dyn ConfigProvider> =
-            Arc::clone(&bundle_config) as Arc<dyn ConfigProvider>;
-
         // DataFusion resolves the store of every scanned file through this
         // registry; it builds stores for remote schemes from the bundle config.
         let object_store_registry = Arc::new(
@@ -386,6 +409,7 @@ impl Bundle {
         let runtime = datafusion::execution::runtime_env::RuntimeEnvBuilder::new()
             .with_object_store_registry(Arc::clone(&object_store_registry)
                 as Arc<dyn datafusion::execution::object_store::ObjectStoreRegistry>)
+            .with_memory_pool(crate::memory::process_memory_pool())
             .build_arc()?;
         let ctx = Arc::new(SessionContext::new_with_config_rt(config, runtime));
 
@@ -1504,10 +1528,7 @@ impl Bundle {
         // Own SessionContext: same config, runtime and registered functions,
         // but a fresh catalog the builder fills with providers bound to itself.
         let catalogs = Arc::new(MemoryCatalogProviderList::new());
-        catalogs.register_catalog(
-            CATALOG_NAME.to_string(),
-            Arc::new(MemoryCatalogProvider::new()),
-        );
+        catalogs.register_catalog(self.catalog_name(), Arc::new(MemoryCatalogProvider::new()));
         let state = SessionStateBuilder::new_from_existing(self.ctx.state())
             .with_catalog_list(catalogs)
             .build();
@@ -2299,6 +2320,15 @@ impl BundleFacade for Bundle {
         Bundle::replay_skips(self)
     }
 
+    fn catalog_name(&self) -> String {
+        self.ctx
+            .state()
+            .config_options()
+            .catalog
+            .default_catalog
+            .clone()
+    }
+
     fn reports(&self) -> HashMap<String, ReportEntry> {
         Bundle::reports(self)
     }
@@ -2407,12 +2437,24 @@ impl BundleFacade for Bundle {
         key: &str,
         value: &str,
     ) -> Result<(), BundlebaseError> {
+        if scope.as_str() == CATALOG_NAME_CFG.scope.name && key == CATALOG_NAME_CFG.key {
+            return Err(format!(
+                "system.catalog_name takes effect when a bundle is created or opened, so \
+                 SET CONFIG cannot change it on an open bundle (it is '{}'). Pass it in \
+                 the bundle config or set BB_SYSTEM_CATALOG_NAME.",
+                self.catalog_name()
+            )
+            .into());
+        }
+        // Reject an invalid value for a process-wide key before it is stored.
+        crate::memory::validate_process_setting(scope, key, value)?;
         self.config.set(
             scope,
             key,
             value,
             crate::bundle_config::ConfigSource::Runtime,
         )?;
+        crate::memory::apply_process_setting(scope, key, value)?;
         self.object_store_registry.clear_resolved();
         self.refresh_data_dir().await?;
         Ok(())

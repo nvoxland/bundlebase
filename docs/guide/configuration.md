@@ -230,7 +230,18 @@ Each storage provider accepts specific configuration keys. Global defaults are n
 
 ### System (`system`)
 
-| Key | Description |
-|-----|-------------|
-| `max_memory` | Maximum memory for query execution |
-| `catalog_name` | Name of the DataFusion catalog |
+| Key | Default | Description |
+|-----|---------|-------------|
+| `max_memory` | `50%` | Memory limit for query execution. A size (`4GB`, `512M`, a number of bytes) or a percent of system memory (`50%`). Sorts, aggregates and similar operators write to temporary disk files when they reach the limit; a query that cannot do that fails with a "Resources exhausted" error. |
+| `block_cache_size` | `500M` | Memory for the cache of decoded data blocks. A size; `0` turns the cache off. This memory is outside `max_memory`. |
+| `catalog_name` | `bundlebase` | Name of the catalog that holds the bundle's tables, as in `bundlebase.default.bundle`. It takes effect when the bundle is created or opened, so set it in the passed config or with `BB_SYSTEM_CATALOG_NAME`. `SET CONFIG` cannot change it on an open bundle. |
+| `allow_external_code` | `false` | Allow functions and connectors that run external code. |
+| `git_versioning` | `false` | Saved in the bundle with `SAVE CONFIG`. |
+
+`max_memory` and `block_cache_size` apply to the whole process: every bundle
+that the process opens shares one limit and one cache. They describe the
+machine, not the bundle, so `SAVE CONFIG` cannot store them. Set them in the
+passed config, with an environment variable (`BB_SYSTEM_MAX_MEMORY`,
+`BB_SYSTEM_BLOCK_CACHE_SIZE`), or with `SET CONFIG`. A Flight server
+(`bundlebase serve`) takes them when it starts and rejects `SET CONFIG` for
+them, because one session would change them for every session.

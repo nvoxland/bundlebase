@@ -73,8 +73,9 @@ pub(crate) async fn parse_join_expr(
     const LEFT_ALIAS: &str = "bundle";
 
     use datafusion::catalog::{MemorySchemaProvider, SchemaProvider};
+    let default_catalog = ctx.state().config_options().catalog.default_catalog.clone();
     let catalog = ctx
-        .catalog(crate::catalog::CATALOG_NAME)
+        .catalog(&default_catalog)
         .or_else(|| ctx.catalog("datafusion"));
 
     if let Some(ref catalog) = catalog {

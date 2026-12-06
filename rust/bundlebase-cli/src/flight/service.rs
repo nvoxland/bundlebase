@@ -269,6 +269,20 @@ impl BundlebaseFlightSqlService {
     }
 
     /// Get the token from a request's authorization header.
+    /// The catalog name of the request's session, or the default when the
+    /// request has no session.
+    fn session_catalog_name<T>(&self, request: &Request<T>) -> String {
+        self.get_token(request)
+            .ok()
+            .and_then(|token| {
+                self.sessions
+                    .read()
+                    .get(&token)
+                    .map(|session| session.bundle.catalog_name())
+            })
+            .unwrap_or_else(|| bundlebase::CATALOG_NAME.to_string())
+    }
+
     fn get_token<T>(&self, request: &Request<T>) -> Result<String, Status> {
         let auth_header = request
             .metadata()
@@ -476,6 +490,7 @@ impl FlightSqlService for BundlebaseFlightSqlService {
         request: Request<arrow_flight::Action>,
     ) -> Result<ActionCreatePreparedStatementResult, Status> {
         let sql = query.query.clone();
+        reject_process_wide_settings(&sql)?;
         let handle = Uuid::new_v4().to_string();
 
         // SQL can embed credentials (e.g. ATTACH/SET CONFIG), so log it only at
@@ -679,6 +694,7 @@ impl FlightSqlService for BundlebaseFlightSqlService {
         request: Request<FlightDescriptor>,
     ) -> Result<Response<FlightInfo>, Status> {
         let sql = cmd.query.clone();
+        reject_process_wide_settings(&sql)?;
 
         debug!("Getting flight info for statement: {}", sql);
 
@@ -721,6 +737,7 @@ impl FlightSqlService for BundlebaseFlightSqlService {
         // Decode SQL from statement_handle (we stored the SQL bytes directly)
         let sql = String::from_utf8(ticket.statement_handle.to_vec())
             .map_err(|_| Status::invalid_argument("Invalid statement handle encoding"))?;
+        reject_process_wide_settings(&sql)?;
 
         debug!("Executing direct statement: {}", sql);
 
@@ -791,9 +808,9 @@ impl FlightSqlService for BundlebaseFlightSqlService {
     async fn do_get_catalogs(
         &self,
         _cmd: CommandGetCatalogs,
-        _request: Request<Ticket>,
+        request: Request<Ticket>,
     ) -> Result<Response<<Self as FlightService>::DoGetStream>, Status> {
-        metadata::do_get_catalogs()
+        metadata::do_get_catalogs(&self.session_catalog_name(&request))
     }
 
     /// Get schemas info.
@@ -821,7 +838,7 @@ impl FlightSqlService for BundlebaseFlightSqlService {
                     .map(|session| session.bundle.function_registry().read().namespaces())
             })
             .unwrap_or_default();
-        metadata::do_get_schemas(&function_namespaces)
+        metadata::do_get_schemas(&self.session_catalog_name(&request), &function_namespaces)
     }
 
     /// Get tables info.
@@ -853,7 +870,12 @@ impl FlightSqlService for BundlebaseFlightSqlService {
                     .map(|session| session.bundle.function_registry().read().names())
             })
             .unwrap_or_default();
-        metadata::do_get_tables(cmd, bundle_schema, &function_entries)
+        metadata::do_get_tables(
+            &self.session_catalog_name(&request),
+            cmd,
+            bundle_schema,
+            &function_entries,
+        )
     }
 
     /// Get table types info.
@@ -976,6 +998,26 @@ fn encode_schema(schema: &SchemaRef) -> Result<Bytes, Status> {
         .map_err(|e| Status::internal(format!("Failed to encode schema: {}", e)))?;
 
     Ok(flight_info.schema)
+}
+
+/// Refuse a statement that would change a setting shared by every session of
+/// this server: `system.max_memory` (the one memory pool of the process) and
+/// `system.block_cache_size`. The server takes them when it starts.
+fn reject_process_wide_settings(sql: &str) -> Result<(), Status> {
+    if let Ok(bundlebase_command::BundleCommand::SetConfig(cmd)) =
+        bundlebase_command::parser::parse_command(sql)
+    {
+        if bundlebase::memory::is_process_wide(&cmd.scope, &cmd.key) {
+            return Err(Status::failed_precondition(format!(
+                "system.{} is shared by every session of this server and is set when \
+                 the server starts (passed config or BB_SYSTEM_{}). SET CONFIG cannot \
+                 change it.",
+                cmd.key,
+                cmd.key.to_uppercase()
+            )));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

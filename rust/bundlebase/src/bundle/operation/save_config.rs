@@ -41,6 +41,18 @@ impl SaveConfigOp {
 }
 
 impl Operation for SaveConfigOp {
+    fn replay_conflict(&self, _bundle: &Bundle) -> Option<String> {
+        // A key that became runtime-only (system.max_memory) cannot be
+        // stored; an older manifest that saved it must still open.
+        crate::bundle_config::validate_key_source(
+            &self.scope,
+            &self.key,
+            &crate::bundle_config::ConfigSource::Stored,
+        )
+        .err()
+        .map(|e| e.to_string())
+    }
+
     async fn check(&self, _bundle: &Bundle) -> Result<(), BundlebaseError> {
         crate::bundle_config::validate_key_exists(&self.scope, &self.key)?;
         crate::bundle_config::validate_key_source(

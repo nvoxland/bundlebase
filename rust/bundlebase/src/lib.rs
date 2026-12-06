@@ -18,6 +18,7 @@ pub mod catalog;
 mod data;
 
 mod index;
+pub mod memory;
 pub mod metrics;
 
 // Internal alias for bundlebase-io (crate-private)
