@@ -30,6 +30,16 @@ pub mod schema_rename_filter;
 mod sql;
 #[cfg(test)]
 pub(crate) mod test_support;
+
+/// One operation that replay skipped on open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReplaySkip {
+    /// The operation's description.
+    pub operation: String,
+    /// Why it was skipped.
+    pub reason: String,
+}
+
 mod text_ordering;
 pub mod tombstone;
 pub mod update_overlay;
@@ -235,6 +245,8 @@ pub struct Bundle {
     /// The object-store registry of `ctx`'s runtime, kept to clear its
     /// on-demand stores when the configuration changes.
     object_store_registry: Arc<object_store_registry::BundleObjectStoreRegistry>,
+    /// Operations replay skipped on open; see `Operation::replay_conflict`.
+    replay_skips: Arc<RwLock<Vec<ReplaySkip>>>,
     storage: Arc<DataStorage>,
     pub reader_factory: Arc<DataReaderFactory>,
     connector_registry: Arc<RwLock<ConnectorRegistry>>,
@@ -319,6 +331,7 @@ impl Clone for Bundle {
             bundle_schema: Arc::clone(&self.bundle_schema),
             ctx: Arc::clone(&self.ctx),
             object_store_registry: Arc::clone(&self.object_store_registry),
+            replay_skips: Arc::clone(&self.replay_skips),
             storage: Arc::clone(&self.storage),
             reader_factory: Arc::clone(&self.reader_factory),
             connector_registry: Arc::clone(&self.connector_registry),
@@ -416,6 +429,7 @@ impl Bundle {
         let bundle = Arc::new(Self {
             ctx: Arc::clone(&ctx),
             object_store_registry,
+            replay_skips: Arc::new(RwLock::new(Vec::new())),
             id,
             packs,
             sources,
@@ -1030,15 +1044,40 @@ impl Bundle {
     /// Used during bulk manifest loading where intermediate versions are never read.
     /// Call `finish_manifest_version()` after the manifest is applied.
     async fn apply_operation_deferred(&self, op: AnyOperation) -> Result<(), BundlebaseError> {
+        self.replay_operation(op, false).await
+    }
+
+    /// Apply `op` as replay does, but return an error where replay would skip
+    /// the operation or fail the open. Used to check pending changes against
+    /// commits that other writers made.
+    pub(crate) async fn replay_operation_strict(
+        &self,
+        op: AnyOperation,
+    ) -> Result<(), BundlebaseError> {
+        self.replay_operation(op, true).await
+    }
+
+    async fn replay_operation(
+        &self,
+        op: AnyOperation,
+        strict: bool,
+    ) -> Result<(), BundlebaseError> {
         let description = op.describe();
         debug!("Applying operation (deferred): {}...", description);
 
         if let Some(reason) = op.replay_conflict(self) {
+            if strict {
+                return Err(format!("'{}': {}", description, reason).into());
+            }
             warn!(
                 "Skipping replayed operation '{}': {} (an earlier commit, usually by \
                  another writer, already changed its target)",
                 description, reason
             );
+            self.replay_skips.write().push(ReplaySkip {
+                operation: description,
+                reason,
+            });
             return Ok(());
         }
         if let Some(result) = operation::check_semantic_replay(&op) {
@@ -1127,6 +1166,12 @@ impl Bundle {
 
     /// Recreate data_dir from the current URL + config.
     /// Called after SaveConfigOp changes config.
+    /// Operations that replay skipped on open, in replay order. See
+    /// `Operation::replay_conflict`.
+    pub fn replay_skips(&self) -> Vec<ReplaySkip> {
+        self.replay_skips.read().clone()
+    }
+
     pub(crate) async fn refresh_data_dir(&self) -> Result<(), BundlebaseError> {
         let url = self.data_dir.read().url().clone();
         *self.data_dir.write() = writable_dir_from_url(&url, self.config()).await?;
@@ -1147,6 +1192,7 @@ impl Bundle {
         *self.version.write() = other.version.read().clone();
         *self.last_manifest_version.write() = *other.last_manifest_version.read();
         *self.operations.write() = other.operations.read().clone();
+        *self.replay_skips.write() = other.replay_skips.read().clone();
         *self.sources.write() = other.sources.read().clone();
         *self.commits.write() = other.commits.read().clone();
         *self.packs.write() = other.packs.read().clone();
@@ -2247,6 +2293,10 @@ impl BundleFacade for Bundle {
 
     fn views_by_name(&self) -> HashMap<String, ObjectId> {
         self.views.read().clone()
+    }
+
+    fn replay_skips(&self) -> Vec<ReplaySkip> {
+        Bundle::replay_skips(self)
     }
 
     fn reports(&self) -> HashMap<String, ReportEntry> {

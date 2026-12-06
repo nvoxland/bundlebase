@@ -263,10 +263,30 @@ impl BundleBuilder {
             .iter()
             .map(|(id, name)| (name.clone(), *id))
             .collect();
+        let mut used_ids: std::collections::HashSet<crate::object_id::ColumnId> =
+            map.values().copied().collect();
+        for op in existing_ops.iter() {
+            match op {
+                AnyOperation::AttachBlock(attach) => {
+                    used_ids.extend(attach.column_ids_cache.iter().copied())
+                }
+                AnyOperation::AddColumn(add) => {
+                    used_ids.insert(add.id);
+                }
+                AnyOperation::CreateSource(src) => {
+                    if let Some(expected) = &src.expected_schema {
+                        used_ids.extend(expected.iter().map(|c| c.id));
+                    }
+                }
+                _ => {}
+            }
+        }
         Arc::new(SharedAttachContext {
             name_to_id: parking_lot::Mutex::new(map),
             schema_paths: parking_lot::Mutex::new(HashMap::new()),
             column_ids_paths: parking_lot::Mutex::new(HashMap::new()),
+            id_scope: self.bundle.id(),
+            used_ids: parking_lot::Mutex::new(used_ids),
         })
     }
 
@@ -608,6 +628,11 @@ impl BundleBuilder {
             last_change.operations.extend(edit_ops);
         }
 
+        // Other writers may have committed since this session loaded the
+        // bundle. Refuse a commit that replay would partly skip.
+        self.check_against_unseen_commits(manifest_dir.as_ref(), &changes)
+            .await?;
+
         let commit_struct = commit::BundleCommit {
             url: None, //no need to set, we're just writing it and then will re-read it back
             data_dir: None,
@@ -671,6 +696,9 @@ impl BundleBuilder {
         // so that from() derivation works correctly for extended bundles.
         let mut commit_with_metadata = commit_struct;
         commit_with_metadata.data_dir = Some(self.bundle.data_dir().url().clone());
+        // Record the manifest file, so a later commit in this session knows
+        // the manifest is not another writer's.
+        commit_with_metadata.url = Some(manifest_dir.file(filename.as_str())?.url().clone());
         self.bundle.commits.write().push(commit_with_metadata);
 
         // Clear status and pending deletes/updates now that the operations
@@ -702,6 +730,93 @@ impl BundleBuilder {
         Box::pin(self.maybe_checkpoint()).await;
 
         Ok(self)
+    }
+
+    /// Fail with a conflict error when manifests that this session did not
+    /// load hold changes that would make replay skip part of `changes`.
+    ///
+    /// Replays `changes` onto a fresh open of the bundle. A conflict is: an
+    /// operation that replay would skip (`Operation::replay_conflict`), an
+    /// operation whose `check()` fails, or a pending DELETE or UPDATE on a
+    /// block version that is no longer active. The pending changes are kept.
+    ///
+    /// The fresh open happens only when such manifests exist. A writer that
+    /// commits between this check and the manifest write is not seen; replay
+    /// skips in that case, so the bundle still opens.
+    async fn check_against_unseen_commits(
+        &self,
+        manifest_dir: &dyn crate::io::IOReadDir,
+        changes: &[BundleChange],
+    ) -> Result<(), BundlebaseError> {
+        let known: std::collections::HashSet<String> = self
+            .bundle
+            .commits
+            .read()
+            .iter()
+            .filter_map(|c| c.url.as_ref())
+            .filter_map(|u| u.path_segments().and_then(|mut s| s.next_back()))
+            .map(str::to_string)
+            .collect();
+        let unseen: Vec<String> = commit::list_manifest_files(manifest_dir)
+            .await?
+            .iter()
+            .filter_map(|f| f.filename().map(str::to_string))
+            .filter(|name| !known.contains(name))
+            .collect();
+        if unseen.is_empty() {
+            return Ok(());
+        }
+
+        let conflict = |detail: String| -> BundlebaseError {
+            format!(
+                "Commit conflict: another writer committed {} since this session \
+                 opened the bundle, and {}. Nothing was committed and the pending \
+                 changes are kept. Reopen the bundle and make the changes again.",
+                unseen.join(", "),
+                detail
+            )
+            .into()
+        };
+
+        let passed_config = (*self.bundle.config.passed_config()).clone();
+        let fresh = Bundle::open(self.bundle.url().as_ref(), Some(passed_config)).await?;
+
+        let active: std::collections::HashSet<VersionedBlockId> = fresh
+            .packs()
+            .read()
+            .values()
+            .flat_map(|p| p.blocks())
+            .map(|b| VersionedBlockId::new(*b.id(), b.version()))
+            .collect();
+        {
+            let edits = self.edits.read();
+            if let Some((vb, _)) = edits.deletes.blocks().find(|(vb, _)| !active.contains(vb)) {
+                return Err(conflict(format!(
+                    "the pending DELETE removes rows of block {}, which is no longer active",
+                    vb
+                )));
+            }
+            if let Some(vb) = edits.updates.keys().find(|vb| !active.contains(vb)) {
+                return Err(conflict(format!(
+                    "the pending UPDATE changes rows of block {}, which is no longer active",
+                    vb
+                )));
+            }
+        }
+
+        for change in changes {
+            for op in &change.operations {
+                // Checked above against the pending edits themselves.
+                if matches!(op, AnyOperation::Delete(_) | AnyOperation::UpdateData(_)) {
+                    continue;
+                }
+                fresh
+                    .replay_operation_strict(op.clone())
+                    .await
+                    .map_err(|e| conflict(format!("the pending change {} cannot apply", e)))?;
+            }
+        }
+        Ok(())
     }
 
     /// Apply commit-time operations (tombstone `DeleteOp`s and overlay
@@ -1521,6 +1636,10 @@ impl BundleFacade for BundleBuilder {
 
     fn views_by_name(&self) -> HashMap<String, ObjectId> {
         self.bundle.views.read().clone()
+    }
+
+    fn replay_skips(&self) -> Vec<crate::bundle::ReplaySkip> {
+        self.bundle.replay_skips()
     }
 
     fn reports(&self) -> HashMap<String, ReportEntry> {

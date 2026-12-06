@@ -48,8 +48,11 @@ Replay must still open the bundle, the same way on every client.
 - `Operation::replay_conflict` returns a reason when an operation must be
   skipped on replay: DETACH, REPLACE or version update of a block that is no
   longer attached; an index build for a dropped index or a detached block;
-  CREATE INDEX or CREATE VIEW whose target already exists; DELETE when every
-  block is gone.
+  CREATE INDEX, CREATE VIEW or ADD COLUMN whose target already exists; RENAME
+  COLUMN of a missing column or to a name in use; an ATTACH whose source files,
+  at the same versions, are already attached for the same source (two FETCH
+  runs that found the same new file); DELETE when every block is gone.
+- Skips are kept on the bundle (`Bundle::replay_skips`) in replay order.
 - A skipped operation changes no state and is logged at `warn`. The decision
   depends only on the state replay has built so far, so every client skips the
   same operations.
@@ -57,6 +60,25 @@ Replay must still open the bundle, the same way on every client.
   skip does not change the version.
 - Any other `check()` failure on replay still fails the open; it signals a
   corrupt or unsupported manifest, not a concurrent writer.
+
+**Commit checks against manifests it did not load:**
+
+- After writing the edit files and before writing the manifest, `commit()`
+  lists `_bundlebase/`. When the listing holds a manifest this session did not
+  load or write, it opens the bundle fresh and replays the pending changes onto
+  it. A replay conflict, a failed `check()`, or a pending DELETE or UPDATE on a
+  block version that is no longer active fails the commit with a "Commit
+  conflict" error. Nothing is written, and the pending changes are kept.
+- The fresh open costs one full open, and only when another writer committed
+  since this session loaded the bundle.
+- A commit by another writer between that listing and the manifest write is
+  not seen. The replay rule above keeps that case safe.
+
+**Column ids of new columns:** a column name the bundle does not have yet gets
+an id derived from the bundle id and the name (`ColumnId::derived`), so two
+writers that add the same column name assign the same id, and replay merges
+their data into one column. An id already used, for example by a dropped
+column, is never reused: the derivation moves to the next attempt number.
 
 ## Format Version Requirements
 

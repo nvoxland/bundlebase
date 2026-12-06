@@ -186,39 +186,6 @@ async fn test_concurrent_detach_does_not_shift_tombstones() -> Result<(), Bundle
     Ok(())
 }
 
-/// Two writers open the same version and both detach the same block. Each
-/// commit is valid on its own; together they must not make the bundle
-/// impossible to open. The second detach finds nothing to remove and is
-/// skipped on replay.
-#[tokio::test]
-async fn test_two_writers_detach_same_block_bundle_still_opens() -> Result<(), BundlebaseError> {
-    init();
-    let data_dir = random_memory_dir();
-    let url = data_dir.url().to_string();
-    two_block_bundle(&url).await?;
-
-    let writer_a = bundlebase::Bundle::open(&url, None)
-        .await?
-        .extend(None)
-        .await?;
-    let writer_b = bundlebase::Bundle::open(&url, None)
-        .await?
-        .extend(None)
-        .await?;
-
-    writer_a.detach_block(test_datafile(FIRST)).await?;
-    writer_a.commit("A detaches the first block").await?;
-    writer_b.detach_block(test_datafile(FIRST)).await?;
-    writer_b.commit("B detaches the first block").await?;
-
-    let reopened = bundlebase::Bundle::open(&url, None).await?;
-    assert_eq!(
-        query_count(reopened.as_ref(), "SELECT COUNT(*) FROM bundle").await,
-        50
-    );
-    Ok(())
-}
-
 /// REPLACE semantics: edits are keyed by the block's (id, version). A
 /// REPLACE gives the block a new version whose row numbers can't be assumed
 /// to line up with the old content, so earlier edits on that block (committed

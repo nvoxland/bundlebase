@@ -55,6 +55,8 @@ impl BundleSchema {
     pub fn initial(operations: &[AnyOperation]) -> Self {
         let mut id_to_name: HashMap<ColumnId, String> = HashMap::new();
         let mut name_to_id: HashMap<String, ColumnId> = HashMap::new();
+        // Each column's name after the renames and drops seen so far.
+        let mut current_name: HashMap<ColumnId, String> = HashMap::new();
         let mut computed: HashSet<ColumnId> = HashSet::new();
         let mut all_blocks: Vec<(BlockId, String)> = Vec::new();
         let mut col_blocks: HashMap<ColumnId, Vec<(BlockId, String)>> = HashMap::new();
@@ -72,6 +74,7 @@ impl BundleSchema {
                             if !name_to_id.contains_key(&col.name) {
                                 name_to_id.insert(col.name.clone(), col.id);
                                 id_to_name.insert(col.id, col.name.clone());
+                                current_name.insert(col.id, col.name.clone());
                             }
                         }
                     }
@@ -93,6 +96,7 @@ impl BundleSchema {
                             let fname = field.name().to_string();
                             if !name_to_id.contains_key(&fname) {
                                 name_to_id.insert(fname.clone(), *id);
+                                current_name.insert(*id, fname.clone());
                                 id_to_name.insert(*id, fname);
                             }
                         }
@@ -101,7 +105,22 @@ impl BundleSchema {
                 AnyOperation::AddColumn(add) if !name_to_id.contains_key(&add.name) => {
                     name_to_id.insert(add.name.clone(), add.id);
                     id_to_name.insert(add.id, add.name.clone());
+                    current_name.insert(add.id, add.name.clone());
                     computed.insert(add.id);
+                }
+                // Renames and drops are applied to `id_to_name` later, by
+                // apply_dataframe. Here they only free the old name, so a
+                // later attach with a column of that name gets it.
+                AnyOperation::RenameColumn(rename) => {
+                    if let Some(old) = current_name.insert(rename.id, rename.new_name.clone()) {
+                        name_to_id.remove(&old);
+                    }
+                    name_to_id.insert(rename.new_name.clone(), rename.id);
+                }
+                AnyOperation::DropColumn(drop_op) => {
+                    if let Some(old) = current_name.remove(&drop_op.id) {
+                        name_to_id.remove(&old);
+                    }
                 }
                 _ => {}
             }

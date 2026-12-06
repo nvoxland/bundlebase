@@ -319,6 +319,10 @@ pub trait BundleFacade: Send + Sync {
     /// Returns all stored reports (id -> entry)
     fn reports(&self) -> HashMap<String, ReportEntry>;
 
+    /// Operations that replay skipped when the bundle was opened, because an
+    /// earlier commit (usually another writer's) already changed their target.
+    fn replay_skips(&self) -> Vec<crate::bundle::ReplaySkip>;
+
     /// Returns the current always-delete rules (WHERE clauses)
     fn always_delete_rules(&self) -> Vec<String>;
 

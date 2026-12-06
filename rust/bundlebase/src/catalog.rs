@@ -37,6 +37,7 @@ pub mod tables {
     pub static ALWAYS_DELETES: &str = "always_deletes";
     pub static ALWAYS_UPDATES: &str = "always_updates";
     pub static REPORTS: &str = "reports";
+    pub static REPLAY_SKIPS: &str = "replay_skips";
 }
 
 /// Type alias for the schema provider registration function.

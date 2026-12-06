@@ -175,6 +175,27 @@ impl ColumnId {
         Self(ObjectId::generate())
     }
 
+    /// A ColumnId computed from `scope`, `name` and `attempt`. The same inputs
+    /// always give the same id, so two writers that add a column with the same
+    /// name to the same bundle state assign it the same id. Raise `attempt`
+    /// when the id is already in use (for example by a dropped column).
+    pub fn derived(scope: &str, name: &str, attempt: u32) -> Self {
+        use sha2::{Digest, Sha256};
+        let mut hasher = Sha256::new();
+        hasher.update(b"bundlebase.column-id.v1\0");
+        hasher.update(scope.as_bytes());
+        hasher.update([0]);
+        hasher.update(name.as_bytes());
+        hasher.update([0]);
+        hasher.update(attempt.to_be_bytes());
+        let digest = hasher.finalize();
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&digest[..8]);
+        // Values below 1000 are reserved for well-known ids.
+        bytes[0] |= 0x80;
+        Self(ObjectId(bytes))
+    }
+
     /// Access the inner ObjectId.
     pub fn as_object_id(&self) -> &ObjectId {
         &self.0

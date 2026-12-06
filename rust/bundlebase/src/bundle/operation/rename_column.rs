@@ -26,6 +26,17 @@ impl RenameColumnOp {
 }
 
 impl Operation for RenameColumnOp {
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        if bundle.column_name(&self.id).is_none() {
+            return Some(format!("column {} no longer exists", self.id));
+        }
+        bundle
+            .bundle_schema()
+            .column_id(&self.new_name)
+            .is_some()
+            .then(|| format!("a column named '{}' already exists", self.new_name))
+    }
+
     async fn check(&self, bundle: &Bundle) -> Result<(), BundlebaseError> {
         bundle.column_name(&self.id).ok_or_else(|| {
             BundlebaseError::from(format!("Column with ID '{}' not found", self.id))

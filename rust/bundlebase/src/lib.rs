@@ -45,8 +45,8 @@ pub(crate) mod connector;
 
 pub use crate::bundle::{
     AnyOperation, Bundle, BundleBuilder, BundleChange, BundleCommit, BundleFacade, EmptyContext,
-    ExpectedColumn, FileVerificationResult, Operation, ReportEntry, VerificationResults,
-    INIT_FILENAME, META_DIR,
+    ExpectedColumn, FileVerificationResult, Operation, ReplaySkip, ReportEntry,
+    VerificationResults, INIT_FILENAME, META_DIR,
 };
 pub use crate::bundle_config::{
     BundleConfig, ConfigScope, ConfigSource, ConfigValueDetails, PassedBundleConfig, Scope,

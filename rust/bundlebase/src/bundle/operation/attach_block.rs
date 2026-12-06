@@ -92,6 +92,28 @@ pub struct SharedAttachContext {
     /// `.block.columns.yaml` sidecar file. Same dedup semantics as
     /// `schema_paths`.
     pub column_ids_paths: parking_lot::Mutex<HashMap<u128, String>>,
+    /// Scope for derived column ids: the bundle id.
+    pub id_scope: String,
+    /// Every column id the bundle has used, including dropped columns. A new
+    /// column never reuses one, so old blocks cannot show data in it.
+    pub used_ids: parking_lot::Mutex<std::collections::HashSet<ColumnId>>,
+}
+
+impl SharedAttachContext {
+    /// The id for a column name the bundle does not have yet. Derived from
+    /// the bundle id and the name, so two writers that add the same column
+    /// name assign the same id and replay merges their data into one column.
+    pub fn new_column_id(&self, name: &str) -> ColumnId {
+        let mut used = self.used_ids.lock();
+        let mut attempt = 0u32;
+        loop {
+            let id = ColumnId::derived(&self.id_scope, name, attempt);
+            if used.insert(id) {
+                return id;
+            }
+            attempt = attempt.saturating_add(1);
+        }
+    }
 }
 
 /// Whether `location` names another bundle (`bundle://`, `bundle+<scheme>`, or the
@@ -222,7 +244,7 @@ impl AttachBlockOp {
                         }
                         *map_guard
                             .entry(f.name().clone())
-                            .or_insert_with(ColumnId::generate)
+                            .or_insert_with(|| shared_arc.new_column_id(f.name()))
                     })
                     .collect()
             })
@@ -436,6 +458,29 @@ impl Operation for AttachBlockOp {
 
     async fn check(&self, _bundle: &Bundle) -> Result<(), BundlebaseError> {
         Ok(())
+    }
+
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        // Two FETCH runs that each found the same new source file. Skip the
+        // attach when every source file it holds, at the same version, is
+        // already in an attached block of the same source.
+        let info = self.source_info.as_ref()?;
+        if info.batch_sources.is_empty() {
+            return None;
+        }
+        let attached: std::collections::HashSet<(String, String)> = bundle
+            .packs()
+            .read()
+            .values()
+            .flat_map(|p| p.blocks())
+            .filter_map(|b| b.source_info().filter(|s| s.id == info.id).cloned())
+            .flat_map(|s| s.batch_sources)
+            .map(|bs| (bs.location, bs.version))
+            .collect();
+        info.batch_sources
+            .iter()
+            .all(|bs| attached.contains(&(bs.location.clone(), bs.version.clone())))
+            .then(|| "its source files are already attached".to_string())
     }
 
     fn allowed_on_view(&self) -> bool {

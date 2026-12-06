@@ -40,6 +40,29 @@ See [Checkpoint Maintenance](maintenance.md) for automatic creation, manual
     COMMIT 'Added customer data'
     ```
 
+## Two Writers at Once
+
+Bundlebase has no lock. Two clients can commit to the same bundle at the
+same time, and both commits are kept.
+
+When you commit, Bundlebase checks for commits made by other clients since
+you opened the bundle. If one of them conflicts with your changes, the
+commit fails with a `Commit conflict` error and nothing is written. For
+example, the other client detached or replaced a block that your DELETE
+changes, or dropped a column that you rename. Your pending changes stay. Open
+the bundle again and make the changes again.
+
+Two commits can still land at the same moment, too close together for the
+check to see. Then the bundle opens with both commits applied in a fixed
+order. A change that the earlier commit already made is skipped, for example
+a second DETACH of the same block, a view or index that already exists, or a
+file that two FETCH runs both found. Every client skips the same changes, and
+each skip is logged as a warning and listed in `bundle_info.replay_skips`:
+
+```sql
+SELECT operation, reason FROM bundle_info.replay_skips
+```
+
 ## Viewing Version and History
 
 === "Async API"

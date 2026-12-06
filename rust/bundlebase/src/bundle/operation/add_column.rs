@@ -32,6 +32,14 @@ impl AddColumnOp {
 }
 
 impl Operation for AddColumnOp {
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        bundle
+            .bundle_schema()
+            .column_id(&self.name)
+            .is_some()
+            .then(|| format!("a column named '{}' already exists", self.name))
+    }
+
     async fn check(&self, bundle: &Bundle) -> Result<(), BundlebaseError> {
         use crate::bundle::bundle_schema;
 

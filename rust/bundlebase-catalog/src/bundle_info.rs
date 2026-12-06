@@ -10,6 +10,7 @@ mod functions_table;
 mod history_table;
 mod indexes_table;
 mod packs_table;
+mod replay_skips_table;
 mod reports_table;
 mod sources_table;
 mod status_table;
@@ -32,6 +33,7 @@ use functions_table::BundleFunctionsTable;
 use history_table::BundleHistoryTable;
 use indexes_table::BundleIndexesTable;
 use packs_table::BundlePacksTable;
+use replay_skips_table::BundleReplaySkipsTable;
 use reports_table::BundleReportsTable;
 use sources_table::BundleSourcesTable;
 use status_table::BundleStatusTable;
@@ -115,6 +117,10 @@ impl BundleInfoSchemaProvider {
         tables.insert(
             tables::ALWAYS_UPDATES,
             Arc::new(BundleAlwaysUpdatesTable::new(bundle.clone())),
+        );
+        tables.insert(
+            tables::REPLAY_SKIPS,
+            Arc::new(BundleReplaySkipsTable::new(bundle.clone())),
         );
         tables.insert(tables::REPORTS, Arc::new(BundleReportsTable::new(bundle)));
         tables.insert(tables::COMMANDS, Arc::new(CommandsTable::new()));
