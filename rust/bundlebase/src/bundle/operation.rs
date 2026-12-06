@@ -202,6 +202,21 @@ pub trait Operation: Send + Sync + Clone + Serialize + Debug + Into<AnyOperation
         versioning::hash_config(self)
     }
 
+    /// On replay of a committed manifest: `Some(reason)` when this operation
+    /// must be skipped because an earlier commit already removed or created
+    /// its target. That earlier commit is usually another writer's, made
+    /// without knowledge of this one; both were valid when written.
+    ///
+    /// The answer depends only on the state built by replay so far, and every
+    /// client replays manifests in the same order, so every client skips the
+    /// same operations. A skipped operation changes no state. The bundle
+    /// version is unaffected, because it folds the persisted operations.
+    ///
+    /// Default: never skip.
+    fn replay_conflict(&self, _bundle: &Bundle) -> Option<String> {
+        None
+    }
+
     /// Returns whether this operation is allowed to be executed on a view.
     /// Default implementation returns true (operation is allowed on views).
     /// Override to return false for operations that should not be allowed on views.
@@ -271,6 +286,12 @@ macro_rules! define_any_operation {
             fn version(&self) -> String {
                 match self {
                     $( AnyOperation::$variant(op) => op.version(), )*
+                }
+            }
+
+            fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+                match self {
+                    $( AnyOperation::$variant(op) => op.replay_conflict(bundle), )*
                 }
             }
 

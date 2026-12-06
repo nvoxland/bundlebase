@@ -51,6 +51,22 @@ impl Operation for CreateIndexOp {
         }
     }
 
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        let indexes = bundle.indexes().read();
+        if self.index_type.is_inverted() {
+            indexes
+                .iter()
+                .any(|idx| idx.name() == self.name)
+                .then(|| format!("an index named '{}' already exists", self.name))
+        } else {
+            let col_id = self.column_ids.first()?;
+            indexes
+                .iter()
+                .any(|idx| idx.column_ids().contains(col_id))
+                .then(|| format!("an index on column {} already exists", col_id))
+        }
+    }
+
     async fn check(&self, bundle: &Bundle) -> Result<(), BundlebaseError> {
         // Use the BundleSchema (built from operations) rather than the
         // dataframe schema. This works for both populated bundles and empty

@@ -38,6 +38,26 @@ changes:
         # ... operation-specific config
 ```
 
+**Replay skips operations whose target is already gone or already exists:**
+
+Two writers that open the same version do not see each other's commits. Each
+commit can be valid on its own and still conflict with the other, for example
+two DETACHes of the same block (two scheduled FETCH runs of one source do this).
+Replay must still open the bundle, the same way on every client.
+
+- `Operation::replay_conflict` returns a reason when an operation must be
+  skipped on replay: DETACH, REPLACE or version update of a block that is no
+  longer attached; an index build for a dropped index or a detached block;
+  CREATE INDEX or CREATE VIEW whose target already exists; DELETE when every
+  block is gone.
+- A skipped operation changes no state and is logged at `warn`. The decision
+  depends only on the state replay has built so far, so every client skips the
+  same operations.
+- The bundle version folds the persisted operations of each manifest, so a
+  skip does not change the version.
+- Any other `check()` failure on replay still fails the open; it signals a
+  corrupt or unsupported manifest, not a concurrent writer.
+
 ## Format Version Requirements
 
 Bundles record which bundlebase versions can read them:

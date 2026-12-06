@@ -82,6 +82,14 @@ pub trait DataReader: Sync + Send + Debug {
         Ok(None)
     }
 
+    /// Whether [`DataReader::data_source`] returns only the rows named in its
+    /// `row_ids` argument. A reader that returns `false` ignores `row_ids` and
+    /// reads every row, so a caller must not rely on `row_ids` to drop rows
+    /// (for example deleted rows).
+    fn applies_row_ids(&self) -> bool {
+        false
+    }
+
     async fn data_source(
         &self,
         projection: Option<&Vec<usize>>,

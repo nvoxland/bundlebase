@@ -28,7 +28,8 @@ Design and review against this workload:
   one bundle at the same time is relatively rare (a rough, unmeasured guess is
   20% of the time). It must never lose or corrupt a commit. There are no
   locks and no compare-and-swap step on any storage backend; manifest naming
-  and replay order handle concurrent writers (see
+  and replay order handle concurrent writers, and replay skips an operation
+  whose target an earlier commit already removed or created (see
   [versioning](../versioning.md)).
 - **History length is unknown.** Cost that grows in line with history size is
   acceptable for now. When history gets too long for users, a history
@@ -75,6 +76,10 @@ Design and review against this workload:
   checkpoint review: shared storage, mostly read-only clients, large infrequent
   bulk commits, rare but safe concurrent writers, unknown history length, and a
   supported shared builder.
+
+- December 2026: Replay skips operations whose target an earlier commit
+  already removed or created, after a review proved that two valid commits
+  (two DETACHes of one block) made a bundle impossible to open.
 
 ## References
 

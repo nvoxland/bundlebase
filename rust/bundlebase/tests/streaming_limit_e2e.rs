@@ -48,3 +48,31 @@ async fn test_limit_after_deletes_on_streaming_scan() -> Result<(), BundlebaseEr
     );
     Ok(())
 }
+
+/// LIMIT without WHERE: the per-block early stop must count live rows, not
+/// attach-time rows. 80 of the first block's 100 rows are deleted, so LIMIT 50
+/// needs rows from the second block.
+#[tokio::test]
+async fn test_limit_counts_live_rows_across_blocks() -> Result<(), BundlebaseError> {
+    common::init_catalog();
+    let data_dir = random_memory_dir();
+    let bundle = bundlebase::BundleBuilder::create(data_dir.url().as_str(), None).await?;
+    bundle
+        .attach(test_datafile("customers-0-100.csv"), None)
+        .await?;
+    bundle
+        .attach(test_datafile("customers-101-150.csv"), None)
+        .await?;
+    bundle.commit("two blocks").await?;
+    assert_eq!(bundle.delete("CAST(\"Index\" AS BIGINT) <= 80").await?, 80);
+    bundle.commit("delete 80 rows").await?;
+
+    let reopened = bundlebase::Bundle::open(data_dir.url().as_str(), None).await?;
+    let batches: Vec<_> = reopened
+        .query("SELECT * FROM bundle LIMIT 50", vec![], None)
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(batches.iter().map(|b| b.num_rows()).sum::<usize>(), 50);
+    Ok(())
+}

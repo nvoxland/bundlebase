@@ -10,6 +10,7 @@ pub mod export;
 mod facade;
 mod indexed_blocks;
 mod init;
+mod object_store_registry;
 pub mod operation;
 mod pack;
 pub mod semantic_model;
@@ -87,7 +88,7 @@ use datafusion::logical_expr::{LogicalPlan, ScalarUDF};
 use datafusion::prelude::*;
 use datafusion::scalar::ScalarValue;
 use futures::future::BoxFuture;
-use log::{debug, info};
+use log::{debug, info, warn};
 use parking_lot::RwLock;
 use sha2::{Digest, Sha256};
 use std::any::Any;
@@ -231,6 +232,9 @@ pub struct Bundle {
     bundle_schema: Arc<RwLock<BundleSchema>>,
 
     ctx: Arc<SessionContext>,
+    /// The object-store registry of `ctx`'s runtime, kept to clear its
+    /// on-demand stores when the configuration changes.
+    object_store_registry: Arc<object_store_registry::BundleObjectStoreRegistry>,
     storage: Arc<DataStorage>,
     pub reader_factory: Arc<DataReaderFactory>,
     connector_registry: Arc<RwLock<ConnectorRegistry>>,
@@ -314,6 +318,7 @@ impl Clone for Bundle {
             },
             bundle_schema: Arc::clone(&self.bundle_schema),
             ctx: Arc::clone(&self.ctx),
+            object_store_registry: Arc::clone(&self.object_store_registry),
             storage: Arc::clone(&self.storage),
             reader_factory: Arc::clone(&self.reader_factory),
             connector_registry: Arc::clone(&self.connector_registry),
@@ -355,7 +360,21 @@ impl Bundle {
             .with_information_schema(true);
         let options = config.options_mut();
         options.sql_parser.enable_ident_normalization = false;
-        let ctx = Arc::new(SessionContext::new_with_config(config));
+
+        let bundle_config = Arc::new(BundleConfig::new(passed_config.as_ref())?);
+        let config_provider: Arc<dyn ConfigProvider> =
+            Arc::clone(&bundle_config) as Arc<dyn ConfigProvider>;
+
+        // DataFusion resolves the store of every scanned file through this
+        // registry; it builds stores for remote schemes from the bundle config.
+        let object_store_registry = Arc::new(
+            object_store_registry::BundleObjectStoreRegistry::new(Arc::clone(&config_provider)),
+        );
+        let runtime = datafusion::execution::runtime_env::RuntimeEnvBuilder::new()
+            .with_object_store_registry(Arc::clone(&object_store_registry)
+                as Arc<dyn datafusion::execution::object_store::ObjectStoreRegistry>)
+            .build_arc()?;
+        let ctx = Arc::new(SessionContext::new_with_config_rt(config, runtime));
 
         let packs = Arc::new(RwLock::new(HashMap::new()));
         let commits = Arc::new(RwLock::new(vec![]));
@@ -389,9 +408,6 @@ impl Bundle {
             crate::io::get_null_store(),
         );
 
-        let bundle_config = Arc::new(BundleConfig::new(passed_config.as_ref())?);
-        let config_provider: Arc<dyn ConfigProvider> =
-            Arc::clone(&bundle_config) as Arc<dyn ConfigProvider>;
         let data_dir = Arc::new(RwLock::new(
             writable_dir_from_url(&url, Arc::clone(&config_provider)).await?,
         ));
@@ -399,6 +415,7 @@ impl Bundle {
 
         let bundle = Arc::new(Self {
             ctx: Arc::clone(&ctx),
+            object_store_registry,
             id,
             packs,
             sources,
@@ -1016,6 +1033,14 @@ impl Bundle {
         let description = op.describe();
         debug!("Applying operation (deferred): {}...", description);
 
+        if let Some(reason) = op.replay_conflict(self) {
+            warn!(
+                "Skipping replayed operation '{}': {} (an earlier commit, usually by \
+                 another writer, already changed its target)",
+                description, reason
+            );
+            return Ok(());
+        }
         if let Some(result) = operation::check_semantic_replay(&op) {
             result?;
         } else {
@@ -2338,6 +2363,7 @@ impl BundleFacade for Bundle {
             value,
             crate::bundle_config::ConfigSource::Runtime,
         )?;
+        self.object_store_registry.clear_resolved();
         self.refresh_data_dir().await?;
         Ok(())
     }

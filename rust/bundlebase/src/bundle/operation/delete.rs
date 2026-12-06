@@ -63,6 +63,14 @@ impl Operation for DeleteOp {
         Ok(())
     }
 
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        // The rows it deleted belong to blocks that are gone; DELETE on a
+        // block version that is no longer active is skipped in apply as well.
+        let packs = bundle.packs();
+        let has_data = packs.read().values().any(|p| !p.is_empty());
+        (!has_data).then(|| "every block it deleted from was detached".to_string())
+    }
+
     async fn apply(&self, bundle: &Bundle) -> Result<(), DataFusionError> {
         // Load tombstone file and distribute deleted row numbers to DataBlocks
         let data_dir = bundle.data_dir();

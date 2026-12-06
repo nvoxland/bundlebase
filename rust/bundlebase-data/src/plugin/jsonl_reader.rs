@@ -227,6 +227,10 @@ impl DataReader for JsonlReader {
         Ok(Some(Arc::new(arrow::datatypes::Schema::new(fields))))
     }
 
+    fn applies_row_ids(&self) -> bool {
+        true
+    }
+
     async fn data_source(
         &self,
         projection: Option<&Vec<usize>>,

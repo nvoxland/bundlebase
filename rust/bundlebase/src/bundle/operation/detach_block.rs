@@ -62,6 +62,11 @@ impl Operation for DetachBlockOp {
         Ok(())
     }
 
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        (!self.find_block_in_packs(bundle))
+            .then(|| format!("block '{}' was already detached", self.id))
+    }
+
     fn allowed_on_view(&self) -> bool {
         false
     }

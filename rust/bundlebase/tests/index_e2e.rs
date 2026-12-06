@@ -2338,7 +2338,6 @@ async fn test_search_with_index_on_added_column() -> Result<(), BundlebaseError>
 }
 
 #[tokio::test]
-#[ignore = "Column index across multiple blocks hits range error — known issue to fix"]
 async fn test_btree_index_across_multiple_blocks() -> Result<(), BundlebaseError> {
     init();
     common::enable_logging();
@@ -2618,11 +2617,14 @@ async fn test_search_output_schema_reflects_rename() -> Result<(), BundlebaseErr
 }
 
 #[tokio::test]
-async fn test_int64_point_query_uses_index() -> Result<(), BundlebaseError> {
-    // bb-cld: an exact predicate on an indexed Int64 column must engage the
-    // BTree index fast-path (the plan shows the index read wrapped in
-    // SchemaRenameDataSource). Discovered by the filterop_vs_blockdata
-    // benchmark: parquet point queries ran as plain scans.
+async fn test_int64_point_query_on_indexed_parquet() -> Result<(), BundlebaseError> {
+    // bb-cld: an exact predicate on an indexed Int64 Parquet column returns
+    // the row, before and after reopen, for narrow and SELECT * projections.
+    //
+    // The btree path is not used for Parquet blocks: the Parquet reader does
+    // not apply row ids, so that path read the whole file and could return
+    // deleted rows. bb-j8o.3 brings it back as a Parquet row selection; it
+    // must then assert here that the index is used.
     init();
     let data_dir = random_memory_dir();
     let bundle = bundlebase::BundleBuilder::create(data_dir.url().as_str(), None).await?;
@@ -2632,27 +2634,18 @@ async fn test_int64_point_query_uses_index() -> Result<(), BundlebaseError> {
     bundle.create_index(&["id"], IndexType::BTree, None).await?;
     bundle.commit("index on id").await?;
 
+    let rows = |rs: &[RecordBatch]| rs.iter().map(|b| b.num_rows()).sum::<usize>();
     let sql = "SELECT first_name FROM bundle WHERE id = 500";
-    let plan = get_physical_plan(&bundle, Some(sql)).await?;
-    assert!(
-        plan.contains("SchemaRenameDataSource"),
-        "expected the BTree index fast-path for an Int64 exact predicate, got:\n{plan}"
-    );
+    let rs: Vec<RecordBatch> = bundle.query(sql, vec![], None).await?.try_collect().await?;
+    assert_eq!(rows(&rs), 1);
 
-    // And the row comes back.
-    let stream = bundle.query(sql, vec![], None).await?;
-    let rs: Vec<RecordBatch> = stream.try_collect().await?;
-    let rows: usize = rs.iter().map(|b| b.num_rows()).sum();
-    assert_eq!(rows, 1);
-
-    // The fast-path must survive reopen (index definitions reload from the
-    // manifest) and SELECT * projections.
     let reopened = Bundle::open(data_dir.url().as_str(), None).await?;
-    let plan = get_physical_plan(&reopened, Some("SELECT * FROM bundle WHERE id = 500")).await?;
-    assert!(
-        plan.contains("SchemaRenameDataSource"),
-        "expected the index fast-path on the REOPENED bundle, got:\n{plan}"
-    );
+    let rs: Vec<RecordBatch> = reopened
+        .query("SELECT * FROM bundle WHERE id = 500", vec![], None)
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(rows(&rs), 1);
     Ok(())
 }
 
@@ -2891,5 +2884,105 @@ async fn test_search_replays_drop_column_without_other_transforms() -> Result<()
         count += batch.num_rows();
     }
     assert!(count > 0);
+    Ok(())
+}
+
+/// Write a one-column CSV `v` with values `{prefix}0` .. `{prefix}{rows-1}`.
+fn write_value_csv(dir: &std::path::Path, prefix: &str, rows: usize) -> String {
+    use std::io::Write;
+    let path = dir.join(format!("{prefix}.csv"));
+    let mut f = std::fs::File::create(&path).expect("create csv");
+    writeln!(f, "v").expect("write");
+    for i in 0..rows {
+        writeln!(f, "{prefix}{i}").expect("write");
+    }
+    format!("file://{}", path.to_str().expect("utf8 path"))
+}
+
+/// Two blocks of equal size in one index build: the same row numbers match in
+/// both, so a lookup must not mix the blocks' row ids.
+#[tokio::test]
+async fn test_btree_index_equal_size_blocks_keeps_all_matches() -> Result<(), BundlebaseError> {
+    init();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let data_dir = random_memory_dir();
+    let bundle = bundlebase::BundleBuilder::create(data_dir.url().as_str(), None).await?;
+    bundle
+        .attach(&write_value_csv(tmp.path(), "a", 100), None)
+        .await?;
+    bundle
+        .attach(&write_value_csv(tmp.path(), "b", 100), None)
+        .await?;
+    bundle.create_index(&["v"], IndexType::BTree, None).await?;
+    bundle.commit("two equal blocks, one index").await?;
+
+    let reopened = Bundle::open(data_dir.url().as_str(), None).await?;
+    let stream = reopened
+        .query(
+            "SELECT v FROM bundle WHERE v IN ('a50', 'b50', 'a60', 'b70')",
+            vec![],
+            None,
+        )
+        .await?;
+    let rs: Vec<RecordBatch> = stream.try_collect().await?;
+    let mut found: Vec<String> = rs
+        .iter()
+        .flat_map(|b| {
+            let col = b
+                .column(0)
+                .as_any()
+                .downcast_ref::<StringArray>()
+                .expect("utf8");
+            (0..col.len())
+                .map(|i| col.value(i).to_string())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    found.sort();
+    assert_eq!(found, vec!["a50", "a60", "b50", "b70"]);
+    Ok(())
+}
+
+/// A CSV column is text. A lookup through the index must find a zero-padded
+/// value exactly as a scan does.
+#[tokio::test]
+async fn test_btree_index_keeps_zero_padded_csv_values() -> Result<(), BundlebaseError> {
+    init();
+    use std::io::Write;
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let csv_path = tmp.path().join("codes.csv");
+    let mut f = std::fs::File::create(&csv_path).expect("create csv");
+    writeln!(f, "code,amount").expect("write");
+    for i in 1..=1000 {
+        writeln!(f, "{:05},{}", i, i).expect("write");
+    }
+    drop(f);
+    let url = format!("file://{}", csv_path.to_str().expect("utf8 path"));
+
+    let data_dir = random_memory_dir();
+    let bundle = bundlebase::BundleBuilder::create(data_dir.url().as_str(), None).await?;
+    bundle.attach(&url, None).await?;
+    bundle
+        .create_index(&["code"], IndexType::BTree, None)
+        .await?;
+    bundle.commit("setup").await?;
+
+    let reopened = Bundle::open(data_dir.url().as_str(), None).await?;
+    let stream = reopened
+        .query(
+            "SELECT code, amount FROM bundle WHERE code = '00500'",
+            vec![],
+            None,
+        )
+        .await?;
+    let rs: Vec<RecordBatch> = stream.try_collect().await?;
+    assert_eq!(rs.iter().map(|b| b.num_rows()).sum::<usize>(), 1);
+    let code = rs.iter().find(|b| b.num_rows() > 0).and_then(|b| {
+        b.column(0)
+            .as_any()
+            .downcast_ref::<StringArray>()
+            .map(|c| c.value(0).to_string())
+    });
+    assert_eq!(code.as_deref(), Some("00500"));
     Ok(())
 }

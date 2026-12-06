@@ -126,6 +126,18 @@ pub(crate) fn compute_store_url(url: &Url) -> ObjectStoreUrl {
         .expect("BUG: URL scheme://authority should be valid")
 }
 
+/// The object store that serves the scheme and authority of `url`, built with
+/// the values `config` holds for that URL's scope.
+///
+/// Custom schemes registered with [`register_object_store_scheme`] resolve
+/// through their factory.
+pub fn object_store_for_url(
+    url: &Url,
+    config: &dyn ConfigProvider,
+) -> Result<Arc<dyn ObjectStore>, BundlebaseError> {
+    parse_url(url, config).map(|(store, _)| store)
+}
+
 /// Parse a URL and return an ObjectStore and Path
 ///
 /// # Arguments

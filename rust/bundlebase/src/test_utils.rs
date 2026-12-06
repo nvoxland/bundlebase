@@ -1,3 +1,5 @@
+pub mod counted_store;
+
 use crate::bundle::Operation;
 /// Test utilities for data adapter tests
 use crate::data::DataReaderFactory;

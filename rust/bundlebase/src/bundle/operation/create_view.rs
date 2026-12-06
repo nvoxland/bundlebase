@@ -228,6 +228,14 @@ impl Operation for CreateViewOp {
         format!("CREATE VIEW: '{}'", self.name)
     }
 
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        bundle
+            .views
+            .read()
+            .contains_key(&self.name)
+            .then(|| format!("a view named '{}' already exists", self.name))
+    }
+
     async fn check(&self, bundle: &Bundle) -> Result<(), BundlebaseError> {
         // Check view name doesn't already exist
         let views = bundle.views.read();

@@ -126,6 +126,12 @@ impl Operation for ReplaceBlockOp {
         Ok(())
     }
 
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        self.find_block_in_packs(bundle)
+            .is_none()
+            .then(|| format!("block '{}' is no longer attached", self.id))
+    }
+
     fn allowed_on_view(&self) -> bool {
         false
     }

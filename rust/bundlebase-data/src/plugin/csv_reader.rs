@@ -320,6 +320,15 @@ impl DataReader for CsvReader {
         opts
     }
 
+    fn applies_row_ids(&self) -> bool {
+        // With newlines_in_values, `data_source` falls back to a full scan.
+        !self
+            .inner
+            .config()
+            .newlines_in_values
+            .load(Ordering::Acquire)
+    }
+
     async fn data_source(
         &self,
         projection: Option<&Vec<usize>>,
@@ -359,8 +368,9 @@ impl DataReader for CsvReader {
             .await
             .map_err(DataFusionError::External)?;
 
+            // The all-text header schema, as the full scan uses. DataFusion's
+            // inferred types would turn "00500" into 500.
             let schema = self
-                .inner
                 .read_schema()
                 .await
                 .map_err(DataFusionError::External)?
@@ -514,7 +524,8 @@ impl DataReader for CsvReader {
             return Ok(None);
         }
 
-        let schema = match self.inner.read_schema().await? {
+        // The all-text header schema, as the full scan uses (see data_source).
+        let schema = match self.read_schema().await? {
             Some(s) => s,
             None => return Ok(None),
         };

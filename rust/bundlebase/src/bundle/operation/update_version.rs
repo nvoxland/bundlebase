@@ -54,6 +54,12 @@ impl Operation for UpdateVersionOp {
         Ok(())
     }
 
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        self.find_block_in_packs(bundle)
+            .is_none()
+            .then(|| format!("block '{}' is no longer attached", self.block))
+    }
+
     async fn apply(&self, bundle: &Bundle) -> Result<(), DataFusionError> {
         // Find the block and its pack
         let (pack_id, old_block) = self

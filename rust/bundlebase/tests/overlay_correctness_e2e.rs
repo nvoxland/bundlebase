@@ -250,6 +250,50 @@ async fn test_delete_excluded_through_index_lookup() -> Result<(), BundlebaseErr
     Ok(())
 }
 
+/// The same as `test_delete_excluded_through_index_lookup`, on a Parquet block.
+/// The Parquet reader does not apply row ids, so the index path must still
+/// exclude deleted rows.
+#[tokio::test]
+async fn test_delete_excluded_through_index_lookup_on_parquet() -> Result<(), BundlebaseError> {
+    init();
+    let data_dir = random_memory_dir();
+    let bundle = bundlebase::BundleBuilder::create(data_dir.url().as_str(), None).await?;
+    bundle
+        .attach(test_datafile("userdata.parquet"), None)
+        .await?;
+    bundle.create_index(&["id"], IndexType::BTree, None).await?;
+    bundle.commit("index on id").await?;
+    assert_eq!(bundle.delete("id = 500").await?, 1);
+    bundle.commit("delete id 500").await?;
+
+    let reopened = bundlebase::Bundle::open(data_dir.url().as_str(), None).await?;
+    assert_eq!(
+        query_count(
+            reopened.as_ref(),
+            "SELECT COUNT(*) FROM bundle WHERE id = 500"
+        )
+        .await,
+        0,
+        "deleted row reappeared through the index path on a Parquet block"
+    );
+    let rows: usize = query_collect(reopened.as_ref(), "SELECT id FROM bundle WHERE id = 500")
+        .await
+        .iter()
+        .map(|b| b.num_rows())
+        .sum();
+    assert_eq!(rows, 0, "deleted row returned by a projection query");
+    assert_eq!(
+        query_count(
+            reopened.as_ref(),
+            "SELECT COUNT(*) FROM bundle WHERE id = 501"
+        )
+        .await,
+        1,
+        "a live row must still be found"
+    );
+    Ok(())
+}
+
 /// Write a ~13MB CSV (120_000 rows × ~110 bytes → 3 pages at the 5MB page
 /// size) into `dir`. Ids are fixed-width strings ("r000000".."r119999") so
 /// lexicographic ordering equals numeric ordering regardless of CSV type

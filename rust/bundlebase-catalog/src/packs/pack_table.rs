@@ -180,24 +180,25 @@ impl TableProvider for PackTable {
         };
 
         // Limit early-stop: when a row limit is in effect and we know per-block
-        // row counts, only schedule plans for blocks that contribute to the
-        // first `limit` rows. Conservative: a block with unknown num_rows is
-        // always included.
+        // live row counts, only schedule plans for blocks that contribute to
+        // the first `limit` rows. A block with an unknown count is included,
+        // and so is every block after it.
         let blocks_to_plan: Vec<Arc<DataBlock>> = match limit {
             Some(lim) => {
                 let mut acc: usize = 0;
                 let mut kept: Vec<Arc<DataBlock>> = Vec::new();
-                for block in &blocks {
+                for (i, block) in blocks.iter().enumerate() {
                     if acc >= lim {
                         break;
                     }
-                    kept.push(block.clone());
-                    match block.num_rows() {
-                        Some(n) => acc = acc.saturating_add(n),
+                    match block.live_rows() {
+                        Some(n) => {
+                            kept.push(block.clone());
+                            acc = acc.saturating_add(n);
+                        }
                         None => {
-                            // Unknown count: can't reason about further blocks.
-                            // Include this one, then keep going (no early stop).
-                            acc = lim;
+                            kept.extend(blocks[i..].iter().cloned());
+                            break;
                         }
                     }
                 }

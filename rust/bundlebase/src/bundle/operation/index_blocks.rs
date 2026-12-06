@@ -1074,6 +1074,21 @@ impl Operation for IndexBlocksOp {
         Ok(())
     }
 
+    fn replay_conflict(&self, bundle: &Bundle) -> Option<String> {
+        if !bundle
+            .indexes
+            .read()
+            .iter()
+            .any(|idx| idx.id() == &self.index)
+        {
+            return Some(format!("index {} no longer exists", self.index));
+        }
+        self.blocks
+            .iter()
+            .find(|vb| find_block(bundle, &vb.block).is_err())
+            .map(|vb| format!("block {} is no longer attached", vb))
+    }
+
     async fn apply(&self, bundle: &Bundle) -> Result<(), DataFusionError> {
         // Find the corresponding IndexDefinition by index
         let index_def = {

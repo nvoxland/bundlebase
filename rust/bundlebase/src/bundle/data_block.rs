@@ -15,6 +15,7 @@ use crate::metrics::{
 use crate::object_id::ColumnId;
 use crate::progress::ProgressScope;
 use crate::BundleConfig;
+use crate::ObjectIdAlias;
 use arrow_schema::SchemaRef;
 use async_trait::async_trait;
 use datafusion::catalog::memory::DataSourceExec;
@@ -79,6 +80,10 @@ struct IndexCandidate<'a> {
     selectivity: f64,
     /// The deserialized index, retained from selectivity estimation to avoid double disk reads
     index: Arc<BTreeIndex>,
+    /// This block's reference inside the index file. One index file can cover
+    /// several blocks; its row ids carry the block's position in the file's
+    /// block list, and a lookup returns the row ids of every block.
+    block_ref: ObjectIdAlias,
 }
 
 /// A DataBlock is a logical, tablular view of data contained within a single source, regardless of the underlying storage format.
@@ -188,6 +193,14 @@ impl DataBlock {
     /// Row count captured at attach time, if known.
     pub fn num_rows(&self) -> Option<usize> {
         self.num_rows
+    }
+
+    /// Rows a full scan returns: the attach-time row count minus deleted rows.
+    /// `None` when the row count is unknown. UPDATE overlays change values,
+    /// not the count.
+    pub fn live_rows(&self) -> Option<usize> {
+        self.num_rows
+            .map(|n| n.saturating_sub(self.deleted_rows.read().len()))
     }
 
     /// A copy of this block whose DELETE/UPDATE edit state (tombstones,
@@ -734,6 +747,20 @@ impl DataBlock {
                 // Get the index file path
                 if let Some(indexed_blocks) = index_def.indexed_blocks(versioned_block) {
                     let index_path = indexed_blocks.path();
+                    let Some(block_ref) = indexed_blocks
+                        .blocks()
+                        .iter()
+                        .position(|b| b == versioned_block)
+                        .and_then(|pos| u16::try_from(pos).ok())
+                        .map(ObjectIdAlias::from)
+                    else {
+                        log::debug!(
+                            "Skipping index on column '{}': block {} has no reference in it",
+                            filter.column,
+                            self.id
+                        );
+                        continue;
+                    };
 
                     // Check selectivity
                     match self
@@ -751,6 +778,7 @@ impl DataBlock {
                                 filter,
                                 selectivity,
                                 index,
+                                block_ref,
                             });
                         }
                         Ok(None) => {
@@ -884,7 +912,10 @@ impl TableProvider for DataBlock {
         let indexable_filters = FilterAnalyzer::extract_indexable(filters);
         let has_overlays = self.has_update_overlays();
 
-        if !indexable_filters.is_empty() && !has_overlays {
+        // Also skipped when the reader ignores row ids (Parquet, CSV with
+        // newlines in values): it would read every row, and deleted rows,
+        // which this path removes only from the row-id list, would return.
+        if !indexable_filters.is_empty() && !has_overlays && self.reader.applies_row_ids() {
             // Evaluate all indexable filters and select the best column index
             if let Some(best) = self
                 .select_best_index(&indexable_filters, &versioned_block)
@@ -916,6 +947,10 @@ impl TableProvider for DataBlock {
 
                 // Perform lookup using the already-deserialized index (no second disk read)
                 let mut row_ids = Self::lookup_index(&best.index, &best.filter.predicate);
+                // Keep only this block's rows: the index file may cover others.
+                row_ids.retain(|rid| rid.block_ref() == best.block_ref);
+                row_ids.sort_unstable_by_key(|rid| rid.row_number());
+                row_ids.dedup();
 
                 // Remove deleted rows from the inclusion set
                 if !deleted.is_empty() {
