@@ -1194,13 +1194,33 @@ See [Versioning](../guide/versioning.md) for details.
 
 ### VERIFY DATA
 
-Checks every attached file against the checksum recorded when it was attached, and that index files exist. `VERIFY DATA` changes nothing, so it also runs on a bundle opened read-only (for example `bundlebase query --bundle X "VERIFY DATA"`). `UPDATE` also refreshes the stored version metadata of files whose checksums still match; it needs a writable bundle.
+Checks every attached file against the checksum recorded when it was attached, and that index files exist. A block attached from another bundle is checked by that bundle's version, so it fails after the source bundle commits again. `VERIFY DATA` changes nothing, so it also runs on a bundle opened read-only (for example `bundlebase query --bundle X "VERIFY DATA"`). `UPDATE` also refreshes the stored version metadata of files whose checksums still match; it needs a writable bundle.
 
 ```sql
 VERIFY DATA [UPDATE]
 ```
 
 See [Versioning](../guide/versioning.md) for details.
+
+### CHECKPOINT
+
+Caches the committed manifests in a replay checkpoint, so the bundle opens with fewer reads. It does not commit pending changes or add an operation to history. Bundlebase keeps the two newest checkpoints.
+
+```sql
+CHECKPOINT
+```
+
+See [Checkpoint Maintenance](../guide/maintenance.md) for details.
+
+### CHECKPOINT PRUNE
+
+Deletes all checkpoint files except one: the checkpoint that is valid for the bundle, or the newest if none is valid. Manifests and data files are never deleted.
+
+```sql
+CHECKPOINT PRUNE
+```
+
+See [Checkpoint Maintenance](../guide/maintenance.md) for details.
 
 ### EXPLAIN
 

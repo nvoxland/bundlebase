@@ -20,7 +20,8 @@ sales/
 │   ├── 0000175aa42c324c5.yaml           commit: attach + normalize names
 │   ├── 00003c6b2d27e0ada.yaml           commit: describe a column
 │   ├── 00005392d7ee63696.yaml           commit: delete rows
-│   └── 00007b021ed1d76da.yaml           commit: update a value
+│   ├── 00007b021ed1d76da.yaml           commit: update a value
+│   └── checkpoints/                     optional replay caches
 ├── 5d/fac2a5a8ed1b0b.block.schema.yaml      schema of an attached file
 ├── 85/dd8f5860f1d48f.block.columns.yaml     stable column ids for that file
 ├── b1/bb977e3b2f2d33.block.layout.pagemap   row-to-byte map for fast lookups
@@ -69,7 +70,11 @@ That is also why history is never lost. The manifests are the only source of tru
 
 **Deletes and updates.** A `DELETE` does not rewrite data. A commit with pending deletes writes one content-addressed Puffin file, with a standard deletion-vector blob for each affected block version. Each blob records the stable block ID and version as Bundlebase properties and lists deleted row positions in a portable Roaring vector protected by CRC-32. The scan skips those rows. The manifest still records the operation as `DeleteOp` with `tombstone` and `where`; the predicate is retained for history. An `UPDATE` writes a Parquet file holding only the changed cells, keyed by stable block version, row, and column id, and the scan merges them in. Both are recorded in the commit that made them, so edits can be traced to a commit, author, and (for DELETE) the `WHERE` clause.
 
-Puffin standardizes the deletion-file container and the Roaring deletion-vector encoding, with potential disk-size savings for suitable row patterns. It does not promise faster queries or make a bundle an Iceberg table. The old Bundlebase tombstone format has no migration or legacy-reader path; old tombstone files, missing files, and corrupt files must fail clearly during replay rather than silently expose deleted rows. Replaced or detached block versions no longer receive their old deletes. Checkpoints are not implemented.
+Puffin standardizes the deletion-file container and the Roaring deletion-vector encoding, with potential disk-size savings for suitable row patterns. It does not promise faster queries or make a bundle an Iceberg table. The old Bundlebase tombstone format has no migration or legacy-reader path; old tombstone files, missing files, and corrupt files must fail clearly during replay rather than silently expose deleted rows. Replaced or detached block versions no longer receive their old deletes.
+
+## Checkpoints
+
+`_bundlebase/checkpoints/` can hold replay checkpoints: YAML files that cache an exact prefix of the manifests, so a bundle with a long history opens with fewer reads. A checkpoint is only a cache. The manifests stay the source of truth, and an invalid or stale checkpoint is ignored. A checkpoint can point at content-addressed DELETE and UPDATE files that combine several consecutive edits. See [Checkpoint Maintenance](maintenance.md).
 
 ## Reading a bundle's history yourself
 

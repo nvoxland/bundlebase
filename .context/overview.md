@@ -4,6 +4,10 @@
 
 Bundlebase is a high-performance data processing library written in Rust with Python bindings. It provides a flexible, operation-based framework for loading, transforming, and querying data from various sources using Apache Arrow and DataFusion.
 
+## Designed-For Workload
+
+Several clients work against the same bundle on shared storage, one client per machine. Clients are mostly read-only; writes are large, infrequent bulk commits. Concurrent writers are rare but must be safe. Bundlebase is not a general database, and bursts of commits are not a goal. See [ADR-015](decisions/015-workload-model.md).
+
 ## Key Technologies
 
 - **Rust**: Core library implementation

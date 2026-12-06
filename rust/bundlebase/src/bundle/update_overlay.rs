@@ -758,15 +758,13 @@ mod tests {
         let mut seen: HashMap<VersionedBlockId, Vec<(u32, i64)>> = HashMap::new();
         for (key, overlay) in &overlays {
             let (values, is_set) = overlay.columns.get(&col_id).expect("column");
-            for i in 0..overlay.row_numbers.len() {
+            for (i, &row) in overlay.row_numbers.iter().enumerate() {
                 assert!(is_set.value(i));
                 let v = match ScalarValue::try_from_array(values, i).expect("value") {
                     ScalarValue::Int64(Some(v)) => v,
                     other => panic!("unexpected value {other:?}"),
                 };
-                seen.entry(key.clone())
-                    .or_default()
-                    .push((overlay.row_numbers[i], v));
+                seen.entry(key.clone()).or_default().push((row, v));
             }
         }
         for (b, blk) in blocks.iter().enumerate() {

@@ -168,6 +168,7 @@ If PR adds Python bindings:
 - [ ] Efficient algorithms (not O(n²) where O(n) possible)
 - [ ] Memory usage reasonable (constant for streaming code)
 - [ ] No blocking operations in async code
+- [ ] Rated against the [designed-for workload](decisions/015-workload-model.md): cost under a burst of commits is not a blocker; repeated work in proportion to history on open, or a race between clients on shared storage, is
 
 **See:** [performance.md](performance.md)
 

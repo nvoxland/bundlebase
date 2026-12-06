@@ -113,6 +113,7 @@ c = await b.extend().attach("more_data.parquet")
 - `rename_view(old, new)` / `drop_view(name)` - Manage views
 - `create_index(columns, index_type, args=None, name=None)` - Create a "btree" or "text" index
 - `drop_index(column)` / `rebuild_index(column)` / `reindex()` - Index maintenance
+- `checkpoint()` / `checkpoint_prune()` - Replay checkpoint maintenance; neither commits pending changes
 - `create_report(id, name, description, content)` - Create or replace a stored report template
 - `drop_report(id)` - Drop a stored report
 - `generate_report(id, output, no_branding=False)` - Generate a PDF from a stored report

@@ -835,3 +835,20 @@ class TestThreadSafetyConcurrentUse:
 
         assert not errors, f"threaded sync use raised: {errors}"
         assert results == {i: 1000 for i in range(8)}
+
+
+class TestSyncCheckpoint:
+    """Test checkpoint maintenance through the sync API."""
+
+    def test_sync_checkpoint_and_prune(self):
+        import os
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            c = bb.create(tmpdir)
+            c.set_name("checkpointed")
+            c.commit("Initial")
+            c.checkpoint().checkpoint_prune()
+
+            checkpoints = os.listdir(os.path.join(tmpdir, "_bundlebase", "checkpoints"))
+            assert len(checkpoints) == 1
+            assert bb.open(tmpdir).name == "checkpointed"

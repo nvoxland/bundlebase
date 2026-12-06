@@ -445,11 +445,7 @@ pub fn do_get_tables(
             }
 
             // Filter by table types (if specified)
-            if !cmd.table_types.is_empty() && !cmd.table_types.contains(&table_type.to_string()) {
-                return false;
-            }
-
-            true
+            cmd.table_types.is_empty() || cmd.table_types.contains(&table_type.to_string())
         })
         .collect();
 

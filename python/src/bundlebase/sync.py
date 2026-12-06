@@ -1517,6 +1517,30 @@ class SyncBundleBuilder(SyncBundle):
         self._async = _loop_manager.run_sync(coro)
         return self
 
+    def checkpoint(self) -> "SyncBundleBuilder":
+        """Cache the committed manifests in a replay checkpoint.
+
+        Does not commit pending changes or add an operation to history.
+
+        Returns:
+            Self for fluent chaining
+        """
+        coro = _call_original_method(self._async, "checkpoint")
+        self._async = _loop_manager.run_sync(coro)
+        return self
+
+    def checkpoint_prune(self) -> "SyncBundleBuilder":
+        """Delete all checkpoint files except the one in use.
+
+        Manifests and data files are never deleted.
+
+        Returns:
+            Self for fluent chaining
+        """
+        coro = _call_original_method(self._async, "checkpoint_prune")
+        self._async = _loop_manager.run_sync(coro)
+        return self
+
     def commit(self, message: str) -> Any:
         """Commit changes to persistent storage."""
         coro = _call_original_method(self._async, "commit", message)

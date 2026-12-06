@@ -1866,6 +1866,30 @@ impl PyBundleBuilder {
         })
     }
 
+    /// Cache the committed manifests in a replay checkpoint (does not commit pending changes)
+    fn checkpoint<'py>(slf: PyRef<'_, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let inner = slf.inner.clone();
+        pyo3_async_runtimes::tokio::future_into_py(py, async move {
+            inner
+                .checkpoint()
+                .await
+                .map_err(|e| to_py_error_ctx("Failed to create checkpoint", e))?;
+            Python::attach(|py| Py::new(py, PyBundleBuilder { inner }).map_err(to_py_error))
+        })
+    }
+
+    /// Delete all checkpoint files except the one in use
+    fn checkpoint_prune<'py>(slf: PyRef<'_, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let inner = slf.inner.clone();
+        pyo3_async_runtimes::tokio::future_into_py(py, async move {
+            inner
+                .checkpoint_prune()
+                .await
+                .map_err(|e| to_py_error_ctx("Failed to prune checkpoints", e))?;
+            Python::attach(|py| Py::new(py, PyBundleBuilder { inner }).map_err(to_py_error))
+        })
+    }
+
     fn ctx<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         let inner = self.inner.clone();
         pyo3_async_runtimes::tokio::future_into_py(py, async move {
