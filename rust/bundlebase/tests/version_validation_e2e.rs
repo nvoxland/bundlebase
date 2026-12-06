@@ -346,17 +346,20 @@ async fn assert_version_mismatch(bundle_url: &str) -> Result<(), BundlebaseError
     Ok(())
 }
 
-/// The documented fix for a source bundle whose version changed (for example after
-/// the version-string change): detach the source and attach it again.
+/// The documented fix for a source bundle whose version changed (a new commit, or
+/// the version-string change): REPLACE the source with itself. The block keeps its
+/// identity and records the source's current version.
 #[tokio::test]
-async fn detach_and_attach_records_a_changed_source_bundle_version() -> Result<(), BundlebaseError>
-{
+async fn replace_records_a_changed_source_bundle_version() -> Result<(), BundlebaseError> {
     init();
     let (source, location) = source_bundle().await?;
     let bundle_url = random_memory_url();
     let builder = bundlebase::BundleBuilder::create(bundle_url.as_str(), None).await?;
     builder.attach(&location, None).await?;
     builder.commit("attach source").await?;
+    let blocks = Bundle::open(bundle_url.as_str(), None)
+        .await?
+        .build_block_location_map();
 
     source.set_description("new version").await?;
     source.commit("new version").await?;
@@ -365,21 +368,21 @@ async fn detach_and_attach_records_a_changed_source_bundle_version() -> Result<(
     let builder =
         bundlebase::BundleBuilder::extend(Bundle::open(bundle_url.as_str(), None).await?, None)
             .await?;
-    builder.detach_block(&location).await?;
-    builder.attach(&location, None).await?;
+    builder.replace_block(&location, &location).await?;
     builder.commit("refresh source").await?;
-    let rows = Bundle::open(bundle_url.as_str(), None)
-        .await?
-        .num_rows()
-        .await?;
-    assert_eq!(rows, 84);
+    let reopened = Bundle::open(bundle_url.as_str(), None).await?;
+    assert_eq!(reopened.num_rows().await?, 84);
+    assert_eq!(
+        reopened.build_block_location_map(),
+        blocks,
+        "REPLACE keeps the block and its location"
+    );
     Ok(())
 }
 
-/// Same fix for a joined source bundle: detach it and attach it again to the join.
+/// Same fix for a joined source bundle.
 #[tokio::test]
-async fn detach_and_attach_to_join_records_a_changed_source_bundle_version(
-) -> Result<(), BundlebaseError> {
+async fn replace_records_a_changed_joined_source_bundle_version() -> Result<(), BundlebaseError> {
     init();
     let (source, location) = source_bundle().await?;
     let bundle_url = random_memory_url();
@@ -405,13 +408,44 @@ async fn detach_and_attach_to_join_records_a_changed_source_bundle_version(
     source.commit("new version").await?;
     assert_version_mismatch(bundle_url.as_str()).await?;
 
-    builder.detach_block(&location).await?;
-    builder.attach(&location, Some("regions")).await?;
+    builder.replace_block(&location, &location).await?;
     builder.commit("refresh source").await?;
     let rows = Bundle::open(bundle_url.as_str(), None)
         .await?
         .num_rows()
         .await?;
     assert_eq!(rows, expected);
+    Ok(())
+}
+
+/// VERIFY DATA checks a source bundle by its version: it passes while the source is
+/// unchanged and fails (without an error) after the source commits again.
+#[tokio::test]
+async fn verify_data_checks_a_source_bundle_by_version() -> Result<(), BundlebaseError> {
+    init();
+    let (source, location) = source_bundle().await?;
+    let bundle_url = random_memory_url();
+    let builder = bundlebase::BundleBuilder::create(bundle_url.as_str(), None).await?;
+    builder.attach(&location, None).await?;
+    builder.commit("attach source").await?;
+
+    let unchanged = builder.verify_data(false).await?;
+    assert!(unchanged.all_passed, "{:?}", unchanged.files);
+    let read_only = Bundle::open(bundle_url.as_str(), None)
+        .await?
+        .verify_data()
+        .await?;
+    assert!(read_only.all_passed, "{:?}", read_only.files);
+
+    source.set_description("new version").await?;
+    source.commit("new version").await?;
+    let changed = builder.verify_data(false).await?;
+    let file = &changed.files[0];
+    assert!(!file.passed, "{file:?}");
+    assert_eq!(
+        file.error, None,
+        "a changed source is a mismatch, not an error"
+    );
+    assert!(file.actual_hash.is_some());
     Ok(())
 }

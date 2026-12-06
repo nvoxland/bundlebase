@@ -119,34 +119,29 @@ first time this release opens it. The commits themselves do not change.
 
 A bundle that attached another bundle as a source (`bundle://...` or
 `bundle+...`) recorded the source's old version string. Queries on it fail with
-a version mismatch. To record the new version, detach the source, attach it
-again, and commit:
+a version mismatch. To record the new version, replace the source location with
+itself and commit. This works for attached and joined sources:
 
 === "Async API"
 
     ```python
-    await bundle.detach_block("bundle+s3://bucket/source")
-    await bundle.attach("bundle+s3://bucket/source")
+    await bundle.replace_block("bundle+s3://bucket/source", "bundle+s3://bucket/source")
     await bundle.commit("Refresh source bundle")
     ```
 
 === "Sync API"
 
     ```python
-    bundle.detach_block("bundle+s3://bucket/source")
-    bundle.attach("bundle+s3://bucket/source")
+    bundle.replace_block("bundle+s3://bucket/source", "bundle+s3://bucket/source")
     bundle.commit("Refresh source bundle")
     ```
 
 === "SQL"
 
     ```sql
-    DETACH 'bundle+s3://bucket/source';
-    ATTACH 'bundle+s3://bucket/source'
+    REPLACE 'bundle+s3://bucket/source' WITH 'bundle+s3://bucket/source'
     ```
 
-If the source is joined, attach it to the join instead, for example
-`ATTACH 'bundle+s3://bucket/source' TO regions`. Attaching the source again
-without detaching it first does not fix the mismatch: the old block stays.
+Attaching the source again does not fix the mismatch: the old block stays.
 
 See [Versioning](versioning.md) for commits, history, and extending bundles.

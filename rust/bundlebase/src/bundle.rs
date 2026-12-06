@@ -1639,7 +1639,11 @@ impl Bundle {
                 let expected_hash = block_hashes.get(block_id).cloned();
 
                 match self
-                    .verify_block_hash(&location, expected_hash.as_deref())
+                    .verify_block_hash(
+                        &location,
+                        &block.reader().format(),
+                        expected_hash.as_deref(),
+                    )
                     .await
                 {
                     Ok((actual_hash, passed)) => {
@@ -1681,18 +1685,16 @@ impl Bundle {
         Ok(VerificationResults::from_files(results))
     }
 
-    /// Verify a block's hash by computing it from the file.
+    /// Verify a block's hash by computing it from its location.
     ///
     /// Returns (actual_hash, passed) where passed is true if hashes match or no expected hash.
     async fn verify_block_hash(
         &self,
         location: &str,
+        format: &crate::connector::AttachFormat,
         expected_hash: Option<&str>,
     ) -> Result<(String, bool), BundlebaseError> {
-        use crate::io::readable_file_from_path;
-
-        let file = readable_file_from_path(location, self.data_dir(), self.config()).await?;
-        let actual_hash = file.compute_hash().await?;
+        let actual_hash = crate::bundle::operation::block_hash(location, format, self).await?;
 
         let passed = match expected_hash {
             Some(expected) => expected == actual_hash,

@@ -7,9 +7,7 @@ use bundlebase::BundleBuilder;
 use bundlebase::BundleFacade;
 use bundlebase_common::BundlebaseError;
 use bundlebase_data::BlockId;
-use bundlebase_io::plugin::object_store::ObjectStoreFile;
-use bundlebase_io::readable_file_from_path;
-use bundlebase_io::IOReadFile;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 // Re-export verification types from core
@@ -62,187 +60,71 @@ impl BundleBuilderCommand for VerifyDataCommand {
         self: Box<Self>,
         builder: &BundleBuilder,
     ) -> Result<VerificationResults, BundlebaseError> {
-        let mut results = Vec::new();
-        let block_hashes = builder.bundle().build_block_hash_map();
+        let results = builder.bundle().verify_data().await?;
+        if !self.update_versions {
+            return Ok(results);
+        }
+
+        // Blocks by the location verification reported, with their recorded version.
         let block_locations = builder.bundle().build_block_location_map();
-        let config = builder.bundle().config();
-
-        // Collect block info first to avoid borrowing issues
-        let blocks_to_verify: Vec<(BlockId, String, Option<String>, String)> = {
-            let packs = builder.packs();
-            let mut result = Vec::new();
-            for pack in packs.values() {
-                for block in pack.blocks() {
-                    let block_id = *block.id();
-                    let location = block_locations
-                        .get(&block_id)
-                        .cloned()
-                        .unwrap_or_else(|| block.reader().url().to_string());
-                    let expected_hash = block_hashes.get(&block_id).cloned();
-                    let current_version = block.version();
-                    result.push((block_id, location, expected_hash, current_version));
-                }
-            }
-            result
-        };
-
-        // Process each block
-        for (block_id, location, expected_hash, current_version) in blocks_to_verify {
-            // Compute the actual hash
-            let data_dir = builder.bundle().data_dir();
-            let file = match readable_file_from_path(&location, data_dir, config.clone()).await {
-                Ok(f) => f,
-                Err(e) => {
-                    results.push(FileVerificationResult {
-                        location,
-                        file_type: "data".to_string(),
-                        expected_hash,
-                        actual_hash: None,
-                        passed: false,
-                        error: Some(format!("Failed to open file: {}", e)),
-                        version_updated: false,
-                    });
-                    continue;
-                }
-            };
-
-            let actual_hash = match file.compute_hash().await {
-                Ok(h) => h,
-                Err(e) => {
-                    results.push(FileVerificationResult {
-                        location,
-                        file_type: "data".to_string(),
-                        expected_hash,
-                        actual_hash: None,
-                        passed: false,
-                        error: Some(format!("Failed to compute hash: {}", e)),
-                        version_updated: false,
-                    });
-                    continue;
-                }
-            };
-
-            let hash_matches = expected_hash
-                .as_ref()
-                .map(|expected| expected == &actual_hash)
-                .unwrap_or(true);
-
-            if hash_matches {
-                // Hash matches - check if version needs updating
-                let mut version_updated = false;
-
-                if self.update_versions {
-                    // Read the current version from the file
-                    let adapter_factory = Arc::clone(&builder.bundle().reader_factory);
-                    let temp_id = BlockId::generate();
-                    if let Ok(adapter) = adapter_factory.detect(&location, &temp_id, builder).await
-                    {
-                        if let Ok(file_version) = adapter.read_version().await {
-                            if file_version != current_version {
-                                // Version changed but hash matches - update version
-                                let op = UpdateVersionOp::setup(block_id, file_version);
-                                if builder
-                                    .do_change(
-                                        &format!("Update version for block {}", block_id),
-                                        |b| {
-                                            let op = op.clone();
-                                            Box::pin(async move {
-                                                b.apply_operation(op.into()).await?;
-                                                Ok(())
-                                            })
-                                        },
-                                    )
-                                    .await
-                                    .is_ok()
-                                {
-                                    version_updated = true;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                results.push(FileVerificationResult {
-                    location,
-                    file_type: "data".to_string(),
-                    expected_hash,
-                    actual_hash: Some(actual_hash),
-                    passed: true,
-                    error: None,
-                    version_updated,
-                });
-            } else {
-                // Hash mismatch - verification failed
-                results.push(FileVerificationResult {
-                    location,
-                    file_type: "data".to_string(),
-                    expected_hash,
-                    actual_hash: Some(actual_hash),
-                    passed: false,
-                    error: None,
-                    version_updated: false,
-                });
+        let mut blocks: HashMap<String, (BlockId, String)> = HashMap::new();
+        for pack in builder.packs().values() {
+            for block in pack.blocks() {
+                let location = block_locations
+                    .get(block.id())
+                    .cloned()
+                    .unwrap_or_else(|| block.reader().url().to_string());
+                blocks.insert(location, (*block.id(), block.version()));
             }
         }
 
-        // Verify index files exist
-        let indexes = builder.indexes();
-        for index_def in indexes.iter() {
-            for indexed_blocks in index_def.all_indexed_blocks() {
-                let path = indexed_blocks.path();
-                let result = verify_index_exists(path, builder).await;
-                results.push(result);
-            }
+        let mut files = results.files;
+        for file in files
+            .iter_mut()
+            .filter(|file| file.file_type == "data" && file.passed)
+        {
+            let Some((block_id, current_version)) = blocks.get(&file.location) else {
+                continue;
+            };
+            file.version_updated =
+                update_version(builder, &file.location, *block_id, current_version).await;
         }
-
-        let verification_results = VerificationResults::from_files(results);
-
-        Ok(verification_results)
+        Ok(VerificationResults::from_files(files))
     }
 }
 
-/// Verify an index file exists.
-async fn verify_index_exists(path: &str, builder: &BundleBuilder) -> FileVerificationResult {
-    match ObjectStoreFile::from_str(path, builder.data_dir().as_ref(), builder.config()) {
-        Ok(file) => match file.exists().await {
-            Ok(true) => FileVerificationResult {
-                location: path.to_string(),
-                file_type: "index".to_string(),
-                expected_hash: None,
-                actual_hash: None,
-                passed: true,
-                error: None,
-                version_updated: false,
-            },
-            Ok(false) => FileVerificationResult {
-                location: path.to_string(),
-                file_type: "index".to_string(),
-                expected_hash: None,
-                actual_hash: None,
-                passed: false,
-                error: Some("Index file not found".to_string()),
-                version_updated: false,
-            },
-            Err(e) => FileVerificationResult {
-                location: path.to_string(),
-                file_type: "index".to_string(),
-                expected_hash: None,
-                actual_hash: None,
-                passed: false,
-                error: Some(format!("Failed to check index file: {}", e)),
-                version_updated: false,
-            },
-        },
-        Err(e) => FileVerificationResult {
-            location: path.to_string(),
-            file_type: "index".to_string(),
-            expected_hash: None,
-            actual_hash: None,
-            passed: false,
-            error: Some(format!("Failed to create file handle: {}", e)),
-            version_updated: false,
-        },
+/// Record the file's current version on a block whose content hash still matches.
+/// Returns whether the version changed.
+async fn update_version(
+    builder: &BundleBuilder,
+    location: &str,
+    block_id: BlockId,
+    current_version: &str,
+) -> bool {
+    let factory = Arc::clone(&builder.bundle().reader_factory);
+    let Ok(reader) = factory
+        .detect(location, &BlockId::generate(), builder)
+        .await
+    else {
+        return false;
+    };
+    let Ok(file_version) = reader.read_version().await else {
+        return false;
+    };
+    if file_version == current_version {
+        return false;
     }
+    let op = UpdateVersionOp::setup(block_id, file_version);
+    builder
+        .do_change(&format!("Update version for block {}", block_id), |b| {
+            let op = op.clone();
+            Box::pin(async move {
+                b.apply_operation(op.into()).await?;
+                Ok(())
+            })
+        })
+        .await
+        .is_ok()
 }
 
 #[cfg(test)]

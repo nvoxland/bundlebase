@@ -108,7 +108,13 @@ You can attach the query output of another committed bundle using a `bundle://` 
     ```
 
 !!! note
-    The target bundle must be committed. The attached data reflects the target's full query output at read time, including any filters, column operations, and joins that have been applied.
+    The target bundle must be committed. Bundlebase records the target's version when you attach it. When the target commits again, queries fail with a version mismatch, so a change in the source never alters your results without notice. To read the target's new data, replace the location with itself:
+
+    ```sql
+    REPLACE 'bundle+s3://bucket/path/to/bundle' WITH 'bundle+s3://bucket/path/to/bundle'
+    ```
+
+    The block keeps its identity and records the target's current version.
 
 ## Supported Formats
 

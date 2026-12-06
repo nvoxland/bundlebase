@@ -1,11 +1,9 @@
 use crate::bundle::bundle_schema::BundleSchema;
 use crate::bundle::operation::BatchedSource;
-use crate::bundle::operation::{Operation, SourceInfo};
-use crate::bundle::BundleFacade;
+use crate::bundle::operation::{block_hash, Operation, SourceInfo};
 use crate::bundle::DataBlock;
 use crate::connector::AttachFormat;
 use crate::data::{BlockId, ObjectId};
-use crate::io::readable_file_from_path;
 use crate::source::AttachedFileInfo;
 use crate::{Bundle, BundleBuilder, BundlebaseError};
 use datafusion::common::DataFusionError;
@@ -76,11 +74,7 @@ impl ReplaceBlockOp {
         let new_version = adapter.read_version().await?;
 
         // Compute hash from the new location
-        let new_hash = {
-            let file =
-                readable_file_from_path(new_location, builder.data_dir(), builder.config()).await?;
-            file.compute_hash().await?
-        };
+        let new_hash = block_hash(new_location, &format, builder.bundle()).await?;
 
         // Update source info with the new version (if source info exists)
         let source_info = old_source_info.map(|info| SourceInfo {

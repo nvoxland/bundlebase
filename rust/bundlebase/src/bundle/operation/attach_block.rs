@@ -1,4 +1,3 @@
-use crate::bundle::facade::BundleFacade;
 use crate::bundle::operation::Operation;
 use crate::bundle::DataBlock;
 use crate::connector::AttachFormat;
@@ -95,6 +94,49 @@ pub struct SharedAttachContext {
     pub column_ids_paths: parking_lot::Mutex<HashMap<u128, String>>,
 }
 
+/// Whether `location` names another bundle (`bundle://`, `bundle+<scheme>`, or the
+/// `bundlebase` spellings) instead of a file.
+fn is_bundle_location(location: &str) -> bool {
+    ["bundle://", "bundle+", "bundlebase://", "bundlebase+"]
+        .iter()
+        .any(|prefix| location.starts_with(prefix))
+}
+
+/// The content hash recorded for a block read from `location`.
+///
+/// A file hashes its bytes. Another bundle has no single file to hash, so its hash
+/// is derived from its version: it changes exactly when the bundle commits.
+pub async fn block_hash(
+    location: &str,
+    format: &AttachFormat,
+    bundle: &Bundle,
+) -> Result<String, BundlebaseError> {
+    if is_bundle_location(location) {
+        let reader = bundle
+            .reader_factory
+            .reader(
+                location,
+                format,
+                &BlockId::generate(),
+                bundle,
+                None,
+                None,
+                None,
+                None,
+            )
+            .await?;
+        let version = reader.read_version().await?;
+        return Ok(format!(
+            "{:032x}",
+            xxhash_rust::xxh3::xxh3_128(version.as_bytes())
+        ));
+    }
+    readable_file_from_path(location, bundle.data_dir(), bundle.config())
+        .await?
+        .compute_hash()
+        .await
+}
+
 impl AttachBlockOp {
     /// Setup an AttachBlockOp for a file.
     ///
@@ -127,27 +169,7 @@ impl AttachBlockOp {
             None => {
                 progress.update(1, Some("Computing hash"));
 
-                // Check if this is a non-file URL - these don't support file-based hash
-                //todo: do this right
-                if location.starts_with("bundle://")
-                    || location.starts_with("bundle+")
-                    || location.starts_with("bundlebase://")
-                    || location.starts_with("bundlebase+")
-                {
-                    let temp_id = BlockId::generate();
-                    let adapter_factory = builder.bundle().reader_factory.clone();
-                    let adapter = adapter_factory
-                        .reader(location, &format, &temp_id, builder, None, None, None, None)
-                        .await?;
-                    let version = adapter.read_version().await?;
-
-                    format!("{:032x}", xxhash_rust::xxh3::xxh3_128(version.as_bytes()))
-                } else {
-                    let file =
-                        readable_file_from_path(location, builder.data_dir(), builder.config())
-                            .await?;
-                    file.compute_hash().await?
-                }
+                block_hash(location, &format, builder.bundle()).await?
             }
         };
 
