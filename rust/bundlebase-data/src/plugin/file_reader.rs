@@ -259,7 +259,7 @@ impl<C: FileFormatConfig> FileReader<C> {
     /// directly, bypassing this method.
     pub async fn data_source(
         &self,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         _filters: &[Expr],
         limit: Option<usize>,
     ) -> Result<Arc<dyn DataSource>, DataFusionError> {

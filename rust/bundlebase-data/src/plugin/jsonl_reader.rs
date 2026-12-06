@@ -231,7 +231,7 @@ impl DataReader for JsonlReader {
 
     async fn data_source(
         &self,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         _filters: &[Expr],
         _limit: Option<usize>,
         row_ids: Option<&[RowId]>,
@@ -265,7 +265,7 @@ impl DataReader for JsonlReader {
                 self.inner.file().as_object_store_file(),
                 schema,
                 byte_offsets,
-                projection.cloned(),
+                projection.map(<[usize]>::to_vec),
                 LineOrientedFormat::JsonLines,
             )));
         }
@@ -282,7 +282,7 @@ impl DataReader for JsonlReader {
         let source = crate::streaming_jsonl_data_source::StreamingJsonlDataSource::new(
             self.inner.file().as_object_store_file(),
             schema,
-            projection.cloned(),
+            projection.map(<[usize]>::to_vec),
         )?;
         Ok(Arc::new(source) as Arc<dyn DataSource>)
     }
@@ -411,7 +411,7 @@ impl DataReader for JsonlReader {
 
     async fn data_source_filtered_pages(
         &self,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         filters: &[datafusion::logical_expr::Expr],
         _limit: Option<usize>,
     ) -> Result<Option<Arc<dyn datafusion::datasource::source::DataSource>>, BundlebaseError> {
@@ -565,7 +565,7 @@ impl DataReader for JsonlReader {
             self.inner.file().as_object_store_file(),
             schema,
             page_ranges,
-            projection.cloned(),
+            projection.map(<[usize]>::to_vec),
             LineOrientedFormat::JsonLines,
         ))))
     }

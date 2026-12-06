@@ -271,7 +271,7 @@ impl DataReader for ParquetDataReader {
 
     async fn data_source(
         &self,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         _filters: &[Expr],
         limit: Option<usize>,
         _row_ids: Option<&[RowId]>,
@@ -445,7 +445,7 @@ impl DataReader for ParquetDataReader {
         &self,
         block_ref: ObjectIdAlias,
         _ctx: Arc<SessionContext>,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
     ) -> Result<SendableRowIdBatchStream, BundlebaseError> {
         // Create async Parquet reader
         let mut builder = ParquetRecordBatchStreamBuilder::new(self.open_file_reader().await?)

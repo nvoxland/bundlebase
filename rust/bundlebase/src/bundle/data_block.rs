@@ -262,7 +262,7 @@ impl DataBlock {
     }
 
     /// ColumnIds of the scan output columns for `projection`.
-    fn projected_col_ids(&self, projection: Option<&Vec<usize>>) -> Vec<ColumnId> {
+    fn projected_col_ids(&self, projection: Option<&[usize]>) -> Vec<ColumnId> {
         match projection {
             Some(proj) => proj
                 .iter()
@@ -275,7 +275,7 @@ impl DataBlock {
     /// Internal-name schema of the scan output for `projection`. Read fresh
     /// each call: the first full scan replaces `self.schema` with the
     /// reader's actual types.
-    fn projected_schema(&self, projection: Option<&Vec<usize>>) -> SchemaRef {
+    fn projected_schema(&self, projection: Option<&[usize]>) -> SchemaRef {
         let current_schema = self.schema.read().clone();
         match projection {
             Some(proj) => {
@@ -702,7 +702,7 @@ impl DataBlock {
     /// exactly as it does for the cached path.
     async fn streaming_scan_source(
         &self,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         limit: Option<usize>,
     ) -> datafusion::common::Result<Arc<dyn datafusion::datasource::source::DataSource>> {
         let inner_source = self
@@ -858,7 +858,7 @@ impl TableProvider for DataBlock {
     async fn scan(
         &self,
         state: &dyn Session,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         filters: &[Expr],
         limit: Option<usize>,
     ) -> datafusion::common::Result<Arc<dyn ExecutionPlan>> {
@@ -1318,7 +1318,7 @@ impl TableProvider for DataBlock {
                 Arc::new(MemorySourceConfig::try_new(
                     &[cached.batches.as_ref().clone()],
                     batch_schema,
-                    projection.cloned(),
+                    projection.map(<[usize]>::to_vec),
                 )?)
             } else {
                 log::debug!("Block cache miss for {}", cache_key);
@@ -1348,7 +1348,7 @@ impl TableProvider for DataBlock {
                 Arc::new(MemorySourceConfig::try_new(
                     &[batches],
                     batch_schema,
-                    projection.cloned(),
+                    projection.map(<[usize]>::to_vec),
                 )?)
             }
         } else {
@@ -1382,7 +1382,7 @@ impl TableProvider for DataBlock {
             Arc::new(MemorySourceConfig::try_new(
                 &[batches],
                 batch_schema,
-                projection.cloned(),
+                projection.map(<[usize]>::to_vec),
             )?)
         };
 

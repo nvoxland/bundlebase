@@ -331,7 +331,7 @@ impl DataReader for CsvReader {
 
     async fn data_source(
         &self,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         filters: &[Expr],
         limit: Option<usize>,
         row_ids: Option<&[RowId]>,
@@ -381,7 +381,7 @@ impl DataReader for CsvReader {
                     self.inner.file().as_object_store_file(),
                     schema,
                     byte_offsets,
-                    projection.cloned(),
+                    projection.map(<[usize]>::to_vec),
                     LineOrientedFormat::Csv,
                 )
                 .with_delimiter(self.inner.config().delimiter),
@@ -501,7 +501,7 @@ impl DataReader for CsvReader {
 
     async fn data_source_filtered_pages(
         &self,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         filters: &[datafusion::logical_expr::Expr],
         _limit: Option<usize>,
     ) -> Result<Option<Arc<dyn datafusion::datasource::source::DataSource>>, BundlebaseError> {
@@ -671,7 +671,7 @@ impl DataReader for CsvReader {
                 self.inner.file().as_object_store_file(),
                 full_schema,
                 page_ranges,
-                projection.cloned(),
+                projection.map(<[usize]>::to_vec),
                 LineOrientedFormat::Csv,
             )
             .with_delimiter(self.inner.config().delimiter),
@@ -1770,31 +1770,12 @@ mod tests {
             return Ok(());
         }
 
-        // First, verify the error actually occurs without our retry logic
-        // by using the raw FileReader directly
+        // DataFusion 55 and older failed on this file with a LineDelimiter
+        // "unterminated string" error; DataFusion 56 reads it. CsvReader must
+        // read the header either way.
         let csv_url_str = format!("file://{}", csv_path);
-        let _csv_url = Url::parse(&csv_url_str)?;
-        let config = CsvFormatConfig::default();
         let binding = test_context();
-        let file = crate::plugin::file_reader::FilePlugin::new(config.clone())
-            .reader(&csv_url_str, &binding, None, None)
-            .await?;
 
-        // The raw FileReader should fail with the LineDelimiter error
-        let raw_result = file.read_schema().await;
-        assert!(
-            raw_result.is_err(),
-            "Raw FileReader should fail on jeopardy CSV; this file triggers the LineDelimiter bug"
-        );
-        let raw_err = raw_result.expect_err("checked above");
-        let raw_msg = raw_err.to_string();
-        assert!(
-            raw_msg.contains("LineDelimiter") && raw_msg.contains("unterminated string"),
-            "Error should be a LineDelimiter error, got: {}",
-            raw_msg
-        );
-
-        // Now test with CsvReader which has the retry logic
         let plugin = CsvPlugin::default();
         let reader = plugin
             .reader(

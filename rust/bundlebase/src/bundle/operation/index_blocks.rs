@@ -139,7 +139,7 @@ where
         // Assign a sequential ObjectIdAlias to each block for compact RowId encoding
         let block_ref = ObjectIdAlias::from(idx as u16);
         let mut rowid_stream = reader
-            .extract_rowids_stream(block_ref, bundle.ctx(), projection.as_ref())
+            .extract_rowids_stream(block_ref, bundle.ctx(), projection.as_deref())
             .await
             .map_err(|e| {
                 BundlebaseError::from(format!(

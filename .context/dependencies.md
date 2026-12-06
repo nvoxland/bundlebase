@@ -16,11 +16,11 @@ This document catalogs bundlebase's external dependencies, version constraints, 
 
 These dependencies are **essential** - bundlebase cannot function without them.
 
-### DataFusion (v55.x)
+### DataFusion (v56.x)
 
 **Purpose:** SQL query engine and DataFrame API
 
-**Version:** `55` (workspace `Cargo.toml`, resolved to 55.2.0; `avro` feature enabled)
+**Version:** `56` (workspace `Cargo.toml`, resolved to 56.0.0; `avro` feature enabled)
 
 **Why this version:**
 - Stable API
@@ -32,7 +32,7 @@ These dependencies are **essential** - bundlebase cannot function without them.
 
 **Rationale:** DataFusion is the core query engine. All query execution goes through DataFusion. Version lock ensures API stability.
 
-**Pinned alongside it:** DataFusion fixes the majors of `arrow`/`arrow-flight`/`arrow-schema`/`parquet`, `sqlparser`, and `object_store` (v55: arrow 59, sqlparser 0.62, object_store 0.13). Don't bump those past what DataFusion depends on, even when `cargo upgrade` offers newer majors -- the types would no longer line up. Check with `curl -s https://crates.io/api/v1/crates/datafusion/<ver>/dependencies`.
+**Pinned alongside it:** DataFusion fixes the majors of `arrow`/`arrow-flight`/`arrow-schema`/`parquet`, `sqlparser`, and `object_store` (v56: arrow 60, sqlparser 0.63, object_store 0.14). Don't bump those past what DataFusion depends on, even when `cargo upgrade` offers newer majors -- the types would no longer line up. Check with `curl -s https://crates.io/api/v1/crates/datafusion/<ver>/dependencies`.
 
 **See:** [decisions/002-datafusion-arrow.md](decisions/002-datafusion-arrow.md)
 
@@ -40,14 +40,14 @@ These dependencies are **essential** - bundlebase cannot function without them.
 
 ---
 
-### Apache Arrow (v59.x)
+### Apache Arrow (v60.x)
 
 **Purpose:** Columnar data format and interoperability
 
-**Version:** `59` (resolved to 59.3.0; `ffi` + `pyarrow` features; `arrow-flight` and `parquet` pinned to the same major)
+**Version:** `60` (resolved to 60.2.0; `ffi` + `pyarrow` features; `arrow-flight` (feature `flight-sql`, named `flight-sql-experimental` before 60) and `parquet` pinned to the same major)
 
 **Why this version:**
-- Matches DataFusion v55 requirement
+- Matches DataFusion v56 requirement
 - Stable schema and RecordBatch APIs
 - Interop with Pandas, Polars, PyArrow
 
@@ -70,7 +70,7 @@ These dependencies are **essential** - bundlebase cannot function without them.
 - Arc-based cloning patterns
 - Good GIL management
 
-**Version policy:** Can upgrade minor versions (0.29.x). The major is tied to Arrow: arrow's `pyarrow` feature depends on a specific PyO3 (arrow 59 → PyO3 0.29), and `pyo3-ffi` is a `links` crate, so only one PyO3 can be in the graph.
+**Version policy:** Can upgrade minor versions (0.29.x). The major is tied to Arrow: arrow's `pyarrow` feature depends on a specific PyO3 (arrow 59 and 60 → PyO3 0.29; `pyo3-log` 0.13 also requires PyO3 < 0.30), and `pyo3-ffi` is a `links` crate, so only one PyO3 can be in the graph.
 
 **Rationale:** PyO3 is the standard for Rust/Python interop. Enables exposing Rust API to Python.
 
@@ -305,10 +305,10 @@ poetry run ./scripts/maturin-build.sh    # Release build
 ### Hard Locks (MUST NOT CHANGE without testing)
 
 ```toml
-datafusion = "55"
-arrow = "59"        # arrow-flight, arrow-schema, parquet pinned to same major
-sqlparser = "0.62"  # must match DataFusion's
-object_store = "0.13"  # must match DataFusion's
+datafusion = "56"
+arrow = "60"        # arrow-flight, arrow-schema, parquet pinned to same major
+sqlparser = "0.63"  # must match DataFusion's
+object_store = "0.14"  # must match DataFusion's
 ```
 
 **Reason:** API compatibility, ABI compatibility
@@ -338,8 +338,8 @@ serde = "1"        # 1.x OK
 
 ```
 bundlebase (workspace of rust/bundlebase-* crates)
-├── datafusion = 55 (CRITICAL)
-│   ├── arrow = 59 (CRITICAL)
+├── datafusion = 56 (CRITICAL)
+│   ├── arrow = 60 (CRITICAL)
 │   ├── tokio = 1.x
 │   └── [many DataFusion deps]
 ├── pyo3 = 0.29 (bundlebase-python only)
@@ -441,6 +441,9 @@ poetry run pytest
 **Gotchas from past upgrades:**
 - *Pre-release transitive deps break without semver protection.* russh 0.57 pulled RustCrypto `-rc` crates (`rsa 0.10.0-rc`, `pkcs1`/`pkcs8` rcs) that broke on a plain `cargo update`, and pinned a `rand_core 0.10` prerelease that blocked DataFusion 55. When the resolver refuses a version without saying why, run `CARGO_LOG=cargo::core::resolver=trace cargo generate-lockfile 2>&1 | grep conflict_cache`.
 - *DataFusion 55 removed `as_any()` from its traits* (`TableProvider`, `DataSource`, `ExecutionPlan`, UDF impls, `PhysicalExpr`, ...). They are `Any` supertraits with an inherent `downcast_ref` on the trait object.
+- *DataFusion 56 passes the scan projection as `Option<&[usize]>`,* not `Option<&Vec<usize>>`. Bundlebase's own reader traits take the same type.
+- *object_store 0.14 added an `extensions` field* to `GetResult`, `ListResult` and `PutResult`; a local store fills it with `Default::default()`.
+- *DataFusion 56 reads CSV files that 55 rejected with a LineDelimiter "unterminated string" error.* The quote-aware layout scan still sets `newlines_in_values` for such files, so row ids do not depend on that error.
 - *`DataSource::apply_expressions` is required.* Wrapper sources must delegate to the inner source so dynamic filters stay visible.
 - *tantivy controls the on-disk text index format.* Before bumping, compare `INDEX_FORMAT_VERSION`/`INDEX_FORMAT_OLDEST_SUPPORTED_VERSION` in `src/lib.rs` of both versions.
 
@@ -533,8 +536,8 @@ For users who only need Rust API (no Python):
 
 ```toml
 [dependencies]
-datafusion = "55"
-arrow = "59"
+datafusion = "56"
+arrow = "60"
 tokio = "1"
 serde = "1"
 serde_json = "1"
@@ -677,8 +680,8 @@ poetry update pyarrow
 ## Summary
 
 **Critical dependencies:**
-- DataFusion v55 (query engine) - LOCKED
-- Arrow v59 (data format) - LOCKED
+- DataFusion v56 (query engine) - LOCKED
+- Arrow v60 (data format) - LOCKED
 - PyO3 v0.29 (Python bindings) - minor updates OK
 - PyArrow >=14 (Python interop) - flexible
 

@@ -332,6 +332,7 @@ impl ObjectStore for TarObjectStore {
         self.append_entry(location, bytes)?;
 
         Ok(PutResult {
+            extensions: Default::default(),
             e_tag: None,
             version: None,
         })
@@ -383,6 +384,7 @@ impl ObjectStore for TarObjectStore {
         };
 
         Ok(GetResult {
+            extensions: Default::default(),
             payload,
             meta,
             range,
@@ -479,6 +481,7 @@ impl ObjectStore for TarObjectStore {
         }
 
         Ok(ListResult {
+            extensions: Default::default(),
             objects,
             common_prefixes: common_prefixes.into_iter().collect(),
         })
@@ -755,6 +758,7 @@ impl ObjectStore for ReadOnlyTarObjectStore {
         };
 
         Ok(GetResult {
+            extensions: Default::default(),
             payload,
             meta,
             range,
@@ -849,6 +853,7 @@ impl ObjectStore for ReadOnlyTarObjectStore {
         }
 
         Ok(ListResult {
+            extensions: Default::default(),
             objects,
             common_prefixes: common_prefixes.into_iter().collect(),
         })

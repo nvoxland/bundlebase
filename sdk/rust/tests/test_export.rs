@@ -5,8 +5,8 @@
 /// end-to-end correctness of the native export path.
 use arrow::array::{Int64Array, StringArray};
 use arrow::datatypes::{DataType, Field, Schema};
-use arrow::ffi_stream::ArrowArrayStreamReader;
 use arrow::ffi_stream::FFI_ArrowArrayStream;
+use arrow::ffi_stream::RecordBatchStreamReader;
 use arrow::record_batch::RecordBatch;
 use bundlebase_sdk::{Connector, Location, StableUrl, export_source};
 use std::collections::HashMap;
@@ -157,7 +157,7 @@ fn test_data_returns_arrow_stream() {
     assert_eq!(rc, 0);
 
     // Read the Arrow stream
-    let reader = ArrowArrayStreamReader::try_new(stream).expect("valid stream");
+    let reader = RecordBatchStreamReader::try_new(stream).expect("valid stream");
     let batches: Vec<RecordBatch> = reader.collect::<Result<Vec<_>, _>>().unwrap();
     assert_eq!(batches.len(), 1);
     assert_eq!(batches[0].num_rows(), 3);

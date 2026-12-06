@@ -67,7 +67,7 @@ impl IndexScanExec {
 
         // Fetch rows by their RowIds from the adapter
         self.adapter
-            .read_rows_by_ids(&row_ids, self.projection.as_ref())
+            .read_rows_by_ids(&row_ids, self.projection.as_deref())
             .await
     }
 }

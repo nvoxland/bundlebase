@@ -382,7 +382,7 @@ impl TableProvider for SearchResultTableProvider {
     async fn scan(
         &self,
         _state: &dyn Session,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         _filters: &[Expr],
         limit: Option<usize>,
     ) -> datafusion::common::Result<Arc<dyn ExecutionPlan>> {
@@ -608,7 +608,7 @@ impl TableProvider for SearchResultTableProvider {
         let data_source = SearchDataSource {
             physical_output_schema: self.physical_output_schema.clone(),
             projected_schema,
-            projection: projection.cloned(),
+            projection: projection.map(<[usize]>::to_vec),
             score_map,
             matching_block_refs,
             block_id_to_ref: Arc::new(block_id_to_ref),
@@ -786,7 +786,7 @@ impl SearchResultTableProvider {
     fn empty_exec(
         &self,
         schema: &SchemaRef,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
     ) -> datafusion::common::Result<Arc<dyn ExecutionPlan>> {
         let projected_schema = project_schema(schema, projection)?;
         let data_source = EmptySearchDataSource { projected_schema };

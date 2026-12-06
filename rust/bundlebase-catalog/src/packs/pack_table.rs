@@ -151,7 +151,7 @@ impl TableProvider for PackTable {
     async fn scan(
         &self,
         state: &dyn Session,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         filters: &[Expr],
         limit: Option<usize>,
     ) -> Result<Arc<dyn ExecutionPlan>> {
@@ -267,7 +267,7 @@ impl PackTable {
             Some(scan_entries.iter().map(|(b, _)| *b).collect())
         };
         let inner_plan = block
-            .scan(state, scan_proj.as_ref(), filters, limit)
+            .scan(state, scan_proj.as_deref(), filters, limit)
             .await?;
         let inner_schema = inner_plan.schema();
 

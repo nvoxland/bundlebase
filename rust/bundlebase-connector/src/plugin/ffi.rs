@@ -15,7 +15,7 @@ use bundlebase_common::source_utils as shared_utils;
 use bundlebase_common::system_config::is_external_code_allowed;
 use bundlebase_common::{BundlebaseError, ConfigProvider};
 
-use arrow::ffi_stream::{ArrowArrayStreamReader, FFI_ArrowArrayStream};
+use arrow::ffi_stream::{FFI_ArrowArrayStream, RecordBatchStreamReader};
 use arrow::record_batch::RecordBatch;
 use async_trait::async_trait;
 use std::collections::{HashMap, HashSet};
@@ -169,7 +169,7 @@ impl SharedLibHandle {
         &self,
         location_json: &str,
         args_json: &str,
-    ) -> Result<Option<ArrowArrayStreamReader>, BundlebaseError> {
+    ) -> Result<Option<RecordBatchStreamReader>, BundlebaseError> {
         let c_location = CString::new(location_json)
             .map_err(|_| BundlebaseError::from("location_json contains null byte"))?;
         let c_args = CString::new(args_json)
@@ -183,12 +183,12 @@ impl SharedLibHandle {
         }
 
         // Check if stream was populated (release callback is non-null)
-        if ffi_stream.release.is_none() {
+        if ffi_stream.release().is_none() {
             return Ok(None);
         }
 
-        let reader = ArrowArrayStreamReader::try_new(ffi_stream)
-            .map_err(|e| format!("Failed to create ArrowArrayStreamReader: {}", e))?;
+        let reader = RecordBatchStreamReader::try_new(ffi_stream)
+            .map_err(|e| format!("Failed to create RecordBatchStreamReader: {}", e))?;
 
         Ok(Some(reader))
     }
@@ -643,7 +643,7 @@ impl Connector for FfiConnector {
                 let handle = guard.as_ref().ok_or("Shared library not loaded")?;
                 match handle.call_data(&loc_json, &args_json)? {
                     Some(reader) => {
-                        // Stream batches lazily from the ArrowArrayStreamReader
+                        // Stream batches lazily from the RecordBatchStreamReader
                         // instead of collecting all into memory.
                         let batch_stream =
                             Box::pin(futures::stream::unfold(reader, |mut reader| async move {

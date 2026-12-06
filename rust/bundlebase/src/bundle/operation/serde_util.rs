@@ -416,7 +416,7 @@ fn deserialize_field_internal(value: &Value) -> Result<Field, String> {
         .and_then(|v| v.as_bool())
         .unwrap_or(true);
 
-    let metadata = map
+    let metadata: std::collections::HashMap<String, String> = map
         .get(Value::String("metadata".to_string()))
         .and_then(|v| v.as_mapping())
         .map(|m| {

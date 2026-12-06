@@ -75,7 +75,7 @@ pub trait DataReader: Sync + Send + Debug {
     /// cache (which stores complete blocks only).
     async fn data_source_filtered_pages(
         &self,
-        _projection: Option<&Vec<usize>>,
+        _projection: Option<&[usize]>,
         _filters: &[datafusion::logical_expr::Expr],
         _limit: Option<usize>,
     ) -> Result<Option<Arc<dyn DataSource>>, BundlebaseError> {
@@ -92,7 +92,7 @@ pub trait DataReader: Sync + Send + Debug {
 
     async fn data_source(
         &self,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
         filters: &[Expr],
         limit: Option<usize>,
         row_ids: Option<&[RowId]>,
@@ -110,7 +110,7 @@ pub trait DataReader: Sync + Send + Debug {
     async fn read_rows_by_ids(
         &self,
         _row_ids: &[RowId],
-        _projection: Option<&Vec<usize>>,
+        _projection: Option<&[usize]>,
     ) -> Result<SendableRecordBatchStream, BundlebaseError> {
         Err("read_rows_by_ids not implemented for this adapter".into())
     }
@@ -135,7 +135,7 @@ pub trait DataReader: Sync + Send + Debug {
         &self,
         block_ref: ObjectIdAlias,
         ctx: Arc<SessionContext>,
-        projection: Option<&Vec<usize>>,
+        projection: Option<&[usize]>,
     ) -> Result<SendableRowIdBatchStream, BundlebaseError> {
         let data_source = self
             .data_source(projection, &[], None, None)
