@@ -49,6 +49,39 @@ Builds the project documentation.
 ./scripts/build_docs.sh
 ```
 
+## Worktree Scripts
+
+### `setup-worktree.sh`
+
+Prepares a new linked git worktree for building. It copies the main
+worktree's `.cargo/config.toml`, which git ignores, and clones its
+`target/` with `cp -c`. On APFS the clone takes about 10 seconds and uses no
+disk space until a file changes, so the first build compiles only the
+bundlebase crates. Without the config, the different `VIRTUAL_ENV` value
+makes pyo3, arrow and all of DataFusion rebuild. On other file systems it
+skips the clone, and the first build is a full build. It never overwrites a
+config or `target/` that exists, so you can run it again by hand from inside
+a worktree.
+
+The `post-checkout` hook runs it for each new worktree (`git worktree add`).
+The hook is local: `core.hooksPath` is `.beads/hooks/`, which git ignores.
+If `bd hooks install` rewrites `.beads/hooks/post-checkout`, add this block
+again, outside the beads markers:
+
+```sh
+# --- BEGIN WORKTREE SETUP ---
+case "$1" in
+  *[!0]*) ;;
+  *) if [ "${3:-}" = "1" ]; then
+       _wt_main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)")
+       if [ -x "$_wt_main/scripts/setup-worktree.sh" ]; then
+         "$_wt_main/scripts/setup-worktree.sh" || true
+       fi
+     fi ;;
+esac
+# --- END WORKTREE SETUP ---
+```
+
 ## Development Workflow
 
 For Python development:
