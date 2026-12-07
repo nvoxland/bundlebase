@@ -26,14 +26,26 @@ correctness, add a Rust test instead.
   tracking, versioning, row indexing.
 
 **Rust Integration Tests** (`rust/bundlebase/tests/`):
-- **Primary home for e2e coverage.** Split by feature area —
-  `basic_e2e`, `source_e2e`, `update_e2e`, `version_validation_e2e`,
-  `views_e2e`, `index_e2e`, `query_e2e`, `bundle_schema_e2e`, etc.
+- **Primary home for e2e coverage.** One test binary, `tests/e2e/`, with one
+  module per feature area — `basic_e2e`, `source_e2e`, `update_e2e`,
+  `version_validation_e2e`, `views_e2e`, `index_e2e`, `query_e2e`,
+  `bundle_schema_e2e`, etc. Add a file to `tests/e2e/` and a `mod` line to
+  `tests/e2e/main.rs`; do not add a new file directly in `tests/`. Every
+  file there is its own binary that links all of DataFusion (about 670 MB
+  and several seconds of linking each); 36 such binaries were 20 GB of
+  `target/`.
+- Exception: a test that changes process-wide state (`system.max_memory`,
+  `system.block_cache_size`, environment variables) or measures the global
+  block cache gets its own file in `tests/`, so other tests cannot affect
+  it or be affected (`memory_limit_e2e`, `streaming_limit_e2e`,
+  `count_star_e2e`).
+- Run one area with a name filter: `cargo test -p bundlebase --test e2e views_e2e::`.
 - Cover all operations (attach, remove, rename, filter, select, join,
   commit/open, functions, metadata, row indexing, sources, sidecars,
   version checks, narrow-projection bypass, etc.).
 - Shared helpers live in `tests/common/mod.rs`; call `common::init_catalog()`
   from each test's `fn init()` rather than duplicating the `Once` boilerplate.
+  A module in `tests/e2e/` imports it with `use crate::common;`.
 
 **Python E2E Tests** (`python/tests/test_e2e.py`):
 - **Scope**: High-level smoke checks that the Python binding exposes the

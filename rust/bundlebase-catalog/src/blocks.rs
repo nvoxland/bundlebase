@@ -125,5 +125,5 @@ mod tests {
     }
 
     // Integration tests for BlockSchemaProvider with actual Bundle/BundleBuilder
-    // are in tests/bundle_schema_e2e.rs
+    // are in rust/bundlebase/tests/e2e/bundle_schema_e2e.rs
 }

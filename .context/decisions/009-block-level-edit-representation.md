@@ -179,5 +179,5 @@ salaries now correctly leaves the NULL rows in place.
 ## References
 
 - Profiling data and decision history: `ideas/filterop-vs-block-overlays.md`
-- Regression suite: `rust/bundlebase/tests/overlay_correctness_e2e.rs`
+- Regression suite: `rust/bundlebase/tests/e2e/overlay_correctness_e2e.rs`
 - Benchmark: `rust/bundlebase/benches/filterop_vs_blockdata.rs`

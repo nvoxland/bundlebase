@@ -230,7 +230,7 @@ await c.commit("Q4 2024 analysis")
 
 Query execution on views works: `.dataframe()`, `.num_rows()`, and conversions
 execute the parent's operations plus the view's captured operations (covered by
-`rust/bundlebase/tests/views_e2e.rs`).
+`rust/bundlebase/tests/e2e/views_e2e.rs`).
 
 ## Implementation Notes
 

@@ -43,7 +43,7 @@ async fn deduplicate(&self, columns: Vec<String>) -> Result<&Self, BundlebaseErr
 
 **Location**:
 - Unit tests: `rust/bundlebase/src/` (in same file or `tests/` submodule)
-- Integration tests: `rust/bundlebase/tests/`
+- Integration tests: a module in `rust/bundlebase/tests/e2e/` (see [testing.md](testing.md))
 
 **Process**:
 1. Write unit tests for individual functions
@@ -53,7 +53,7 @@ async fn deduplicate(&self, columns: Vec<String>) -> Result<&Self, BundlebaseErr
 
 **Example**:
 ```rust
-// rust/bundlebase/tests/deduplicate.rs
+// rust/bundlebase/tests/e2e/deduplicate_e2e.rs, plus `mod deduplicate_e2e;` in tests/e2e/main.rs
 #[tokio::test]
 async fn test_deduplicate_removes_duplicates() -> Result<()> {
     let temp_dir = TempDir::new()?;
