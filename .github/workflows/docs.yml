@@ -6,6 +6,8 @@ on:
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
+      - 'pyproject.toml'
+      - 'poetry.lock'
       - 'scripts/build_docs.sh'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
